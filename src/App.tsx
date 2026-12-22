@@ -1,35 +1,54 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { Icon, ICONS } from './Icon'
 import { KsaDeriver, KsaList } from './Ksas'
 import { Prerequisites, Relationships } from './HierarchySteps'
-import { blankProject, link, markReviewed, parseProject, reviews, setValue, single, type Item, type Project, type Review } from './model'
+import { blankProject, describe, ksas, link, markReviewed, parseProject, reviews, setValue, single, type Item, type Project, type Review } from './model'
 import { OutlineEditor } from './OutlineEditor'
-import { hintsFor, settles, valueOf, type DocPart, type FieldDef, type Hint, type Pack, type Section, type StepDef } from './pack'
+import { hintsFor, settles, valueOf, type FieldDef, type Hint, type Pack, type Section, type StepDef } from './pack'
 import { packFor, packs } from './packs'
+import { isComplete, progressOf, type Count } from './progress'
 import { ReviewNote } from './ReviewNote'
 import { sampleProject } from './sample'
-import { StepDocument } from './StepDocument'
+import { StepDocument, type Written } from './StepDocument'
 import { exportFile } from './storage'
-import { useProject } from './useProject'
+import { useProject, type Update } from './useProject'
+import type { Memory } from './Walker'
 import './app.css'
 
-type Update = (fn: (p: Project) => Project) => void
 type Page = { step: StepDef; section: Section | null; href: string; title: string }
 
 /** Each step's sections in order, then its finished page. */
 function pagesOf(pack: Pack): Page[] {
   return pack.steps.flatMap((step) => [
     ...step.sections.map((section) => ({ step, section, href: `#/${step.id}/${section.id}`, title: section.title })),
-    { step, section: null, href: `#/${step.id}`, title: 'Read the page' },
+    { step, section: null, href: `#/${step.id}`, title: `${step.document.title} page` },
   ])
 }
 
+/** A field that is only shown here is written where it was carried from. */
+function written<T extends Written>(pages: Page[], part: T): T {
+  if (part.type !== 'field') return part
+  const fields = pages.flatMap(({ section: s }) => (s?.type === 'form' && s.kind === part.kind ? s.fields : []))
+  const field = fields.find((f) => f.id === part.field)
+  return field?.type === 'carried' ? { ...part, kind: field.from.kind, field: field.from.field } : part
+}
+
 /** Where a part of a finished page is written, which can be an earlier step. */
-function ownerOf(pages: Page[], part: DocPart): Page | undefined {
+function ownerOf(pages: Page[], part: Written): Page | undefined {
   return pages.find(({ section: s }) =>
     part.type === 'field'
       ? s?.type === 'form' && s.kind === part.kind && s.fields.some((f) => f.id === part.field)
-      : s?.type === part.type,
+      : s?.type === (part.type === 'hierarchy' ? 'prerequisites' : part.type),
   )
+}
+
+/** Where a changed source is settled, and the id of the field, line or box there. */
+function placeOf(pages: Page[], r: Review): { page: Page; id: string } | undefined {
+  const page = pages.find((p) => p.section && settles(p.section, r))
+  if (!page) return undefined
+  const type = page.section!.type
+  return { page, id: type === 'form' ? r.link.field : type === 'ksas' ? r.link.to : r.item.id }
 }
 
 function onHash(changed: () => void) {
@@ -37,8 +56,9 @@ function onHash(changed: () => void) {
   return () => window.removeEventListener('hashchange', changed)
 }
 
-/** Counts items, not links: one KSA can have several changed lines. */
-const toReview = (list: Review[]) => `${new Set(list.map((r) => r.item.id)).size} to review`
+const focusTitle = () => document.querySelector('h1')?.focus()
+
+const UNDO_KEY = /mac/i.test(navigator.platform) ? '⌘Z' : 'Ctrl+Z'
 
 function download(project: Project) {
   const { name, text } = exportFile(project)
@@ -51,15 +71,43 @@ function download(project: Project) {
 }
 
 export function App() {
-  const { project, problem, undoLabel, update, undo, open } = useProject()
+  const { project, problem, offer, update, undo, dismiss, open } = useProject()
   const [fileProblem, setFileProblem] = useState<string | null>(null)
   const [waiting, setWaiting] = useState<Project | null>(null)
+  const beforeUndo = useRef<Element | null>(null)
 
   const start = (next: Project) => {
-    open(next)
-    setWaiting(null)
+    flushSync(() => {
+      open(next)
+      setWaiting(null)
+    })
     location.hash = pagesOf(packFor(next.packId))[0]!.href
+    focusTitle()
   }
+  /** Undoes, then goes to what came back if it is on this page. */
+  const takeBack = () => {
+    const now = new Map(project!.items.map((i) => [i.id, i]))
+    const was = offer!.project.items
+    const back = was.find((i) => !now.has(i.id)) ?? was.find((i) => describe(i) !== describe(now.get(i.id)!))
+    flushSync(undo)
+    const row = back && (document.getElementById(`outline-${back.id}`) ?? document.getElementById(`ksa-${back.id}`))?.closest('li')
+    if (row) row.focus()
+    else document.querySelector('h1')?.focus({ preventScroll: true })
+  }
+
+  useEffect(() => {
+    if (!offer || waiting) return
+    const onKey = (e: KeyboardEvent) => {
+      // Typing in any other field changes the project, which ends the offer, so there is none of it to undo first.
+      const drafting = e.target instanceof Element && e.target.matches('.ksa-add input:not([type="radio"])')
+      if (drafting || e.shiftKey || e.altKey || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return
+      e.preventDefault()
+      takeBack()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   const openFile = async (file: File) => {
     try {
       const next = parseProject(await file.text())
@@ -67,19 +115,35 @@ export function App() {
       if (project) setWaiting(next)
       else start(next)
     } catch (error) {
-      setFileProblem((error as Error).message)
+      setFileProblem(`${(error as Error).message} Choose a .json file that Export made. Your open project has not changed.`)
     }
   }
   const newProject = () => blankProject(packs[0]!.id)
 
-  const notices = [problem, fileProblem].filter(Boolean).map((text) => (
-    <p key={text} role="alert" className="notice no-print">{text}</p>
-  ))
+  const notices = (
+    <>
+      {problem && <div role="alert" className="notice no-print"><p>{problem}</p></div>}
+      {fileProblem && (
+        <div role="alert" className="notice no-print">
+          <p>{fileProblem}</p>
+          <button
+            className="button"
+            onClick={() => {
+              flushSync(() => setFileProblem(null))
+              focusTitle()
+            }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+    </>
+  )
 
   if (!project) {
     return (
       <main className="start">
-        <h1>Training builder</h1>
+        <h1 tabIndex={-1}>Training builder</h1>
         <p>
           Build a training one step at a time. What you write in one step is carried into the next, and each step ends
           in a page you can read, print or share.
@@ -97,11 +161,15 @@ export function App() {
 
   return (
     <>
+      <button className="button skip no-print" onClick={focusTitle}>Skip to the work</button>
       <header className="bar no-print">
+        <span className="bar-brand">Training builder</span>
         <label className="bar-name">
           <span className="visually-hidden">Project name</span>
           <input value={project.name} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} />
+          <Icon d={ICONS.pen} />
         </label>
+        {!problem && <span className="bar-saved"><Icon d={ICONS.check} /> <span>Saved in this browser</span></span>}
         <div className="bar-actions">
           <button className="quiet" onClick={() => download(project)}>Export</button>
           <OpenFile quiet onFile={openFile} />
@@ -109,12 +177,29 @@ export function App() {
         </div>
       </header>
       {notices}
-      <Workspace project={project} update={update} />
-      <div className="undo no-print" role="status">
-        {undoLabel && (
+      <Workspace key={single(project, 'performance')?.id} project={project} update={update} />
+      <div
+        className="undo no-print"
+        role="status"
+        onFocus={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) beforeUndo.current = e.relatedTarget
+        }}
+      >
+        {offer && (
           <p>
-            <span>{undoLabel}</span>
-            <button className="button" onClick={undo}>Undo</button>
+            <span>{offer.label}</span>
+            <button className="button" onClick={takeBack}>Undo <kbd aria-hidden="true">{UNDO_KEY}</kbd></button>
+            <button
+              className="quiet"
+              aria-label="Dismiss"
+              onClick={() => {
+                flushSync(dismiss)
+                const from = beforeUndo.current?.isConnected ? beforeUndo.current : document.querySelector('h1')
+                if (from instanceof HTMLElement) from.focus({ preventScroll: true })
+              }}
+            >
+              <Icon d={ICONS.close} />
+            </button>
           </p>
         )}
       </div>
@@ -165,8 +250,9 @@ function ReplaceDialog(props: { name: string; onCancel: () => void; onReplace: (
       <p>This browser keeps one project. Without an export, the one that is open now is gone for good.</p>
       <div className="replace-actions">
         <button className="primary" onClick={props.onExport}>Export it, then replace</button>
-        <button className="button" onClick={props.onReplace}>Replace without exporting</button>
-        <button className="button" onClick={props.onCancel}>Cancel</button>
+        <button className="button danger" onClick={props.onReplace}>Replace without exporting</button>
+        {/* Closing it, rather than only removing it, sends the keyboard back to where it was. */}
+        <button className="button" onClick={() => dialog.current!.close()}>Cancel</button>
       </div>
     </dialog>
   )
@@ -180,82 +266,177 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
   const { step, section, href, title } = pages[at]!
   const [before, after] = [pages[at - 1], pages[at + 1]]
 
+  const memories = useRef<Record<string, Memory>>({})
+  const [visit, setVisit] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   const shown = useRef(href)
+  const target = useRef<{ href: string; id: string } | null>(null)
+
+  /** Opens a section at one field, line or box. */
+  const openAt = (page: Page, id: string) => {
+    memories.current[page.href] = { ...memories.current[page.href], place: { id, at: 0 } }
+    target.current = { href: page.href, id }
+    setVisit((n) => n + 1) // the section may already be the open one
+    location.hash = page.href
+  }
+
   useEffect(() => {
     document.title = `${title} · ${step.title}`
-    if (shown.current === href) return
+    const to = target.current
+    if (to && to.href !== href) return // on its way there
+    if (!to && shown.current === href) return
+    target.current = null
     shown.current = href
     window.scrollTo(0, 0)
-    heading.current?.focus({ preventScroll: true })
-  }, [href, title, step.title])
+    const place = to && ([`field-${to.id}`, `outline-${to.id}`, `ksa-${to.id}`, `note-${to.id}`].map((id) => document.getElementById(id)).find(Boolean)
+      || document.querySelector<HTMLElement>('.walk-title h2'))
+    if (place) {
+      place.focus({ preventScroll: true })
+      place.scrollIntoView({ block: 'center' })
+    } else heading.current?.focus({ preventScroll: true })
+  }, [href, visit, title, step.title])
 
   const flagged = reviews(project)
-  const pageLink = (page: Page, children: ReactNode, className?: string) => (
-    <a href={page.href} className={className} aria-current={page.href === href ? 'page' : undefined}>{children}</a>
-  )
+  /** Counts items, not links: one KSA can have several changed lines. */
+  const reviewsIn = (s: StepDef) => new Set(flagged.filter((r) => s.sections.some((x) => settles(x, r))).map((r) => r.item.id)).size
+  const toReview = pack.steps.reduce((sum, s) => sum + reviewsIn(s), 0)
+  const count = section && progressOf(project, section)
+  const finished = section && !flagged.some((r) => settles(section, r))
+    && (section.type === 'ksaList' ? ksas(project).length > 0 : !count || isComplete(count))
+  const current = (page: Page) => (page.href === href ? 'page' : undefined)
+
   const steps = (
     <ol className="steps">
-      {pack.steps.map((s) => {
-        const mine = flagged.filter((r) => s.sections.some((x) => settles(x, r)))
+      {pack.steps.map((s, n) => {
+        const mine = pages.filter((p) => p.step === s)
+        const review = reviewsIn(s)
+        const counts = s.sections.flatMap((x) => progressOf(project, x) ?? [])
+        const total = counts.reduce((sum, c) => ({ done: sum.done + c.done, total: sum.total + c.total }), { done: 0, total: 0 })
         return (
           <li key={s.id}>
-            <span className="steps-title">{s.title}</span>
-            {mine.length > 0 && <span className="steps-review">{toReview(mine)}</span>}
-            <ul>
-              {pages.filter((p) => p.step === s).map((p) => <li key={p.href}>{pageLink(p, p.title)}</li>)}
-            </ul>
+            <a href={mine[0]!.href} aria-current={s === step ? 'step' : undefined}>
+              <span className="steps-number" aria-hidden="true">{n + 1}</span>
+              <span className="steps-title">{s.title}</span>
+              {review > 0
+                ? <span className="steps-review"><Icon d={ICONS.flag} />{review}<span className="visually-hidden"> to review</span></span>
+                : <Progress count={total} />}
+            </a>
+            {s === step && (
+              <ul>
+                {mine.map((p) => {
+                  const c = p.section && progressOf(project, p.section)
+                  return (
+                    <li key={p.href}>
+                      <a href={p.href} aria-current={current(p)}>
+                        {!p.section && <Icon d={ICONS.page} />}
+                        <span className="steps-name">{p.title}</span>
+                        {c && <Progress count={c} started={total.done > 0} />}
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
           </li>
         )
       })}
     </ol>
   )
+  const first = flagged.flatMap((r) => placeOf(pages, r) ?? []).sort((a, b) => pages.indexOf(a.page) - pages.indexOf(b.page))[0]
+  const review = first && (
+    <button className="to-review" onClick={() => openAt(first.page, first.id)}>
+      <Icon d={ICONS.flag} /> {toReview} to review
+    </button>
+  )
 
+  const walk = section && ['ksas', 'relationships', 'prerequisites'].includes(section.type)
+  const guidance = section && <Hints key={href} hints={hintsFor(section)} beside={section.type === 'outline' ? '96rem' : '75rem'} />
+  const body = section && (
+    <SectionBody
+      key={`${href} ${visit}`}
+      section={section}
+      project={project}
+      update={update}
+      pages={pages}
+      memory={(memories.current[href] ??= {})}
+      guidance={guidance}
+      after={after}
+    />
+  )
   return (
     <div className="workspace">
-      <nav className="side no-print" aria-label="Steps">{steps}</nav>
-      <details className="side-narrow no-print" key={href}>
+      <nav className="side no-print" aria-label="Steps">{steps}{review}</nav>
+      <details className="side-narrow no-print" key={`${href} ${visit}`}>
         <summary>
           {step.title}: {title}
-          {flagged.length > 0 && <> <span className="steps-review">{toReview(flagged)}</span></>}
+          {toReview > 0 && <> <span className="steps-review">{toReview} to review</span></>}
         </summary>
-        <nav aria-label="All steps">{steps}</nav>
+        <nav aria-label="All steps">{steps}{review}</nav>
       </details>
-      <main className={section ? 'page' : 'page page-read'}>
+      <main className={walk ? 'walk' : section ? `page page-${section.type}` : 'reading'}>
         {section ? (
           <>
             <div className="page-head">
               <h1 ref={heading} tabIndex={-1}>{section.title}</h1>
               {section.intro && <p>{section.intro}</p>}
+              {section.type === 'form' && count && <p className="page-count" role="status">{count.done} of {count.total} answered</p>}
             </div>
-            <Hints key={href} hints={hintsFor(section)} />
-            <div className="page-body">
-              <SectionBody key={href} section={section} project={project} update={update} pages={pages} />
-            </div>
+            {walk ? body : <>{guidance}<div>{body}</div></>}
           </>
         ) : (
-          <div className="page-body">
+          <>
             <h1 ref={heading} tabIndex={-1} className="visually-hidden">{step.title}: finished page</h1>
             <StepDocument
               key={step.id}
               project={project}
               step={step}
-              onEdit={(part) => { location.hash = (ownerOf(pages, part) ?? pages[0]!).href }}
+              onEdit={(shown, id) => {
+                const part = written(pages, shown)
+                openAt(ownerOf(pages, part) ?? pages[0]!, id ?? (part.type === 'field' ? part.field : ''))
+              }}
+              onReview={(r) => {
+                const place = placeOf(pages, r)
+                if (place) openAt(place.page, place.id)
+              }}
             />
+          </>
+        )}
+        {!walk && (
+          <div className="pager no-print">
+            {before && <a href={before.href} className="button">Back: {before.title}</a>}
+            {after && <a href={after.href} className={finished ? 'primary' : 'button'}>Next: {after.section ? after.title : 'finished page'}</a>}
           </div>
         )}
-        <div className="pager no-print">
-          {before && pageLink(before, `Back: ${before.title}`, 'button')}
-          {after && pageLink(after, `Next: ${after.section ? after.title : 'read the page'}`, 'primary')}
-        </div>
       </main>
     </div>
   )
 }
 
+/** Nothing before the step is started, a tick at the end, and how many in between. */
+function Progress({ count, started }: { count: Count; started?: boolean }) {
+  if (isComplete(count)) return <><Icon d={ICONS.check} /><span className="visually-hidden">done</span></>
+  if (!count.done && !started) return null
+  return (
+    <span className="steps-count">
+      <span aria-hidden="true">{count.done}/{count.total}</span>
+      <span className="visually-hidden">{count.done} of {count.total} done</span>
+    </span>
+  )
+}
+
 type Form = Extract<Section, { type: 'form' }>
 
-function SectionBody({ section, project, update, pages }: { section: Section; project: Project; update: Update; pages: Page[] }) {
+function SectionBody({ section, project, update, pages, memory, guidance, after }: {
+  section: Section
+  project: Project
+  update: Update
+  pages: Page[]
+  memory: Memory
+  guidance: ReactNode
+  after: Page | undefined
+}) {
+  const outlineHref = pages.find((p) => p.section?.type === 'outline')?.href
+  const walk = { project, update, memory, guidance, after, outlineHref }
   switch (section.type) {
     case 'form': {
       const item = single(project, section.kind)
@@ -264,16 +445,16 @@ function SectionBody({ section, project, update, pages }: { section: Section; pr
     case 'outline':
       return <OutlineEditor project={project} update={update} />
     case 'ksas':
-      return <KsaDeriver project={project} update={update} />
+      return <KsaDeriver {...walk} />
     case 'ksaList':
       return <KsaList project={project} update={update} readBack={section.readBack} />
     case 'relationships':
-      return <Relationships project={project} update={update} />
+      return <Relationships {...walk} />
     case 'prerequisites': {
       const forms = pages.filter((p) => p.section?.type === 'form' && p.section.kind === 'tpop')
       const basis = forms.flatMap((p) => (p.section as Form).fields).filter((f) => f.type !== 'carried')
       const from = forms[0] && { href: forms[0].href, title: forms[0].step.title }
-      return <Prerequisites section={section} project={project} update={update} basis={basis} from={from} />
+      return <Prerequisites {...walk} section={section} basis={basis} from={from} />
     }
   }
 }
@@ -311,7 +492,7 @@ function FormSection({ section, item, project, update, pages }: {
         const home = ownerOf(pages, { type: 'field', kind: from.kind, field: from.field, label: field.label })
         const review = pending.find((r) => r.link.field === field.id)
         return (
-          <div key={field.id} className="field">
+          <div key={field.id} id={`field-${field.id}`} tabIndex={-1} className="field">
             <p className="field-label">{field.label}</p>
             <p>
               {valueOf(project, section.kind, field) || <span className="muted">Not written yet</span>}{' '}
@@ -322,23 +503,21 @@ function FormSection({ section, item, project, update, pages }: {
                 review={review}
                 subject={field.label}
                 about={section.title}
-                onDone={() => update((p) => markReviewed(p, review))}
+                onDone={() => {
+                  update((p) => markReviewed(p, review))
+                  focusTitle()
+                }}
               />
             )}
           </div>
         )
       })}
-      {rules.answered && (
-        <div className="form-progress" role="status">
-          <p>{written.length - blank.length} of {written.length} answered.</p>
-          {blank[0] && (
-            <>
-              <p className="muted">{rules.answered}</p>
-              <button className="button" onClick={() => document.getElementById(`field-${blank[0]!.id}`)?.focus()}>
-                Go to the first blank one
-              </button>
-            </>
-          )}
+      {rules.answered && blank[0] && (
+        <div className="form-progress">
+          <p className="muted">{rules.answered}</p>
+          <button className="button" onClick={() => document.getElementById(`field-${blank[0]!.id}`)?.focus()}>
+            Go to the first blank one
+          </button>
         </div>
       )}
     </div>
@@ -377,9 +556,9 @@ function Source({ hint }: { hint: Hint }) {
   return <cite className="source">{hint.source}</cite>
 }
 
-function Hints({ hints }: { hints: Hint[] }) {
+function Hints({ hints, beside }: { hints: Hint[]; beside: string }) {
   // Beside the work when there is room, folded above it when there isn't.
-  const [open] = useState(() => window.matchMedia?.('(min-width: 75rem)').matches ?? false)
+  const [open] = useState(() => window.matchMedia?.(`(min-width: ${beside})`).matches ?? false)
   if (!hints.length) return null
   return (
     <details className="hints" open={open}>

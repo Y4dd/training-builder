@@ -1,12 +1,55 @@
-import { Fragment, useEffect, useId, useRef, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { enteringOf, members, nameOf } from './hierarchy'
 import { HierarchyDrawing } from './HierarchyDrawing'
-import { childrenOf, ksaLabel, ksasFor, reviews, single, type Project } from './model'
+import { Icon, ICONS } from './Icon'
+import { layout, printPage } from './layout'
+import { bareKsa, childrenOf, ksaLabel, ksas, ksasFor, outline, reviews, single, UNTITLED, type Project, type Review } from './model'
+import { isDone } from './progress'
 import { settles, valueOf, type DocPart, type StepDef } from './pack'
 import './document.css'
 
 const EMPTY = 'Not written yet'
 const targetId = (taskId: string) => `doc-${taskId}`
+
+/** What can be written somewhere: a part of a page, or a KSA's own text. */
+export type Written = DocPart | { type: 'ksaList' }
+type Blank = { part: Written; id?: string }
+
+/** Everything the page would show as not written yet, in reading order. */
+export function blanksIn(project: Project, step: StepDef): Blank[] {
+  const noText = (text: string | undefined) => !text?.trim()
+  const lines = outline(project)
+  const outlineBlanks = lines.filter((l) => noText(l.item.values.text)).map((l): Blank => ({ part: { type: 'outline', ksas: false }, id: l.item.id }))
+  const ksaBlanks = ksas(project).filter((k) => noText(bareKsa(k.values.text ?? ''))).map((k): Blank => ({ part: { type: 'ksaList' }, id: k.id }))
+  return step.document.parts.flatMap((part): Blank[] => {
+    switch (part.type) {
+      case 'heading':
+        return []
+      case 'field': {
+        const field = step.sections.flatMap((s) => (s.type === 'form' && s.kind === part.kind ? s.fields : [])).find((f) => f.id === part.field)
+        return noText(field ? valueOf(project, part.kind, field) : single(project, part.kind)?.values[part.field]) ? [{ part }] : []
+      }
+      case 'fields': {
+        const section = step.sections.find((s) => s.id === part.section)
+        return section?.type !== 'form' ? [] : section.fields
+          .filter((f) => noText(valueOf(project, section.kind, f)))
+          .map((f) => ({ part: { type: 'field', kind: section.kind, field: f.id, label: f.label } }))
+      }
+      case 'outline':
+        if (!lines.length) return [{ part }]
+        // Only KSAs that a line needs are on the page.
+        return part.ksas ? [...outlineBlanks, ...ksaBlanks.filter((b) => lines.some((l) => ksasFor(project, l.item.id).some((k) => k.id === b.id)))] : outlineBlanks
+      case 'hierarchy':
+        if (!lines.length) return [{ part: { type: 'outline', ksas: false } }]
+        // A box with no text is one blank, whether or not it is decided.
+        return members(project).flatMap((i): Blank[] =>
+          [...outlineBlanks, ...ksaBlanks].filter((b) => b.id === i.id).concat(part.line && !isDone(project, 'prerequisites', i) ? { part, id: i.id } : []).slice(0, 1),
+        )
+    }
+  })
+}
+
+const some = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : [])
 
 /** The buttons don't use links to #ids because the shell routes on the hash. */
 function jumpTo(taskId: string) {
@@ -16,10 +59,11 @@ function jumpTo(taskId: string) {
   title.scrollIntoView()
 }
 
-export function StepDocument({ project, step, onEdit }: {
+export function StepDocument({ project, step, onEdit, onReview }: {
   project: Project
   step: StepDef
-  onEdit: (part: DocPart) => void
+  onEdit: (part: Written, id?: string) => void
+  onReview: (review: Review) => void
 }) {
   const page = useRef<HTMLElement>(null)
   const contentsTitle = useId()
@@ -49,6 +93,14 @@ export function StepDocument({ project, step, onEdit }: {
   const pending = reviews(project).filter((r) => step.sections.some((s) => settles(s, r)))
   const flagged = new Set(pending.map((r) => r.item.id))
   const tasks = childrenOf(project)
+  const blanks = blanksIn(project, step)
+  const left = [...some(flagged.size, 'item to review', 'items to review'), ...some(blanks.length, 'blank', 'blanks')]
+  const drawing = parts.find((p) => p.type === 'hierarchy')
+  const sheet = useMemo(() => {
+    if (!drawing) return null
+    const { width, height } = layout(project, drawing.line)
+    return printPage(width, height)
+  }, [project, drawing])
 
   const unwritten = (part: DocPart, what: string) => (
     <div className="doc-unwritten">
@@ -72,7 +124,7 @@ export function StepDocument({ project, step, onEdit }: {
       return (
         <div className="doc-hierarchy">
           {pending.length > 0 && <p><NeedsReview /></p>}
-          <HierarchyDrawing project={project} line={part.line} />
+          <HierarchyDrawing project={project} line={part.line} flagged={flagged} />
           {partly.length > 0 && (
             <dl className="doc-field">
               {partly.map((i) => (
@@ -105,13 +157,34 @@ export function StepDocument({ project, step, onEdit }: {
   }
 
   return (
-    <article className="doc-page" ref={page}>
+    <article className="doc-page" ref={page} style={sheet ? { '--print-width': `${sheet.width}in` } as CSSProperties : undefined}>
+      {sheet && <style>{`@page drawing { size: ${sheet.page.map((n) => `${n.toFixed(2)}in`).join(' ')}; margin: 0.6in; }`}</style>}
+      <div className="doc-bar no-print">
+        {left.length > 0 ? (
+          <button
+            className={pending[0] ? 'to-review' : 'primary'}
+            onClick={() => (pending[0] ? onReview(pending[0]) : blanks[0]!.id ? onEdit(blanks[0]!.part, blanks[0]!.id) : onEdit(blanks[0]!.part))}
+          >
+            {pending[0] && <Icon d={ICONS.flag} />} {left.join(', ')}<span>Show {pending.length + blanks.length > 1 ? 'the first' : 'it'}</span>
+          </button>
+        ) : <p className="doc-ready"><Icon d={ICONS.check} /> Nothing is blank or waiting for review</p>}
+        <button className={left.length > 0 ? 'button' : 'primary'} onClick={() => window.print()}><Icon d={ICONS.print} /> Print or save as PDF</button>
+      </div>
+      {sheet && Math.max(...sheet.page) > 11 && (
+        <p className="doc-sheet muted small no-print">
+          This drawing is too big to read on a letter page, so it prints on a {sheet.page.map((n) => Math.ceil(n * 10) / 10).join(' by ')} inch one.
+        </p>
+      )}
       <div className="doc-layout">
-        <header className="doc-head">
-          <h2 className="doc-title">{title}</h2>
-          <p>{project.name}</p>
-          <button className="button no-print" onClick={() => window.print()}>Print or save as PDF</button>
-        </header>
+        <div className="doc-paper">
+          <header className="doc-head">
+            <h2 className="doc-title">{title}</h2>
+            <p>{project.name.trim() === UNTITLED ? single(project, 'performance')?.values.text : project.name}</p>
+          </header>
+          <div className="doc-body">
+            {parts.map((part, i) => <Fragment key={i}>{show(part)}</Fragment>)}
+          </div>
+        </div>
         {tasks.length > 0 && parts.some((p) => p.type === 'outline') && (
           <nav className="doc-contents no-print" aria-labelledby={contentsTitle}>
             <h3 id={contentsTitle}>On this page</h3>
@@ -124,9 +197,6 @@ export function StepDocument({ project, step, onEdit }: {
             </ol>
           </nav>
         )}
-        <div className="doc-body">
-          {parts.map((part, i) => <Fragment key={i}>{show(part)}</Fragment>)}
-        </div>
       </div>
     </article>
   )

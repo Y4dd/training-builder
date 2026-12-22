@@ -4,16 +4,17 @@ import { type ComponentType, useState } from 'react'
 import { afterEach, expect, it } from 'vitest'
 import { KsaDeriver, KsaList, mergeKsa } from './Ksas'
 import * as m from './model'
+import type { Memory } from './Walker'
 
 afterEach(cleanup)
 
 let now: m.Project
 
-function show(Screen: ComponentType<Parameters<typeof KsaDeriver>[0]>, start: m.Project) {
+function show(Screen: ComponentType<Parameters<typeof KsaDeriver>[0]>, start: m.Project, memory: Memory = {}) {
   function Wrapper() {
     const [project, setProject] = useState(start)
     now = project
-    return <Screen project={project} update={setProject} />
+    return <Screen project={project} update={setProject} memory={memory} />
   }
   render(<Wrapper />)
   return userEvent.setup()
@@ -39,22 +40,22 @@ it('adds a KSA with Enter, clears the field and stays in it', async () => {
 })
 
 it('moves between lines, shows what a line sits under and counts KSAs', async () => {
-  const user = show(KsaDeriver, withKsa)
+  const user = show(KsaDeriver, withKsa, { place: { id: a.id, at: 0 } })
   expect(screen.getByRole('option', { name: '1 Boil water (1 KSA)' })).toBeTruthy()
   await user.click(button(/Next line/))
-  const status = screen.getByText('Line 2 of 2').parentElement!
+  const status = screen.getByText('Line 2 of 2')
   expect(status.getAttribute('role')).toBe('status')
-  expect(within(status).getByText('1 Boil water')).toBeTruthy()
-  expect(within(status).getByRole('heading').textContent).toBe('1.a Fill the kettle')
-  await user.click(button(/Next line/))
-  expect(screen.getByText('Line 2 of 2')).toBeTruthy()
+  const title = screen.getByRole('heading', { level: 2 })
+  expect(title.textContent).toBe('1.a Fill the kettle')
+  expect(within(title.parentElement!).getByText('1 Boil water')).toBeTruthy()
+  expect(document.activeElement).toBe(title) // the button is gone at the last line
+  expect(screen.queryByRole('button', { name: /Next line/ })).toBeNull()
   await user.selectOptions(screen.getByLabelText('Go to line'), a.id)
   expect(screen.getByText('Line 1 of 2')).toBeTruthy()
 })
 
 it('reuses a KSA, and removing it from a line keeps it', async () => {
-  const user = show(KsaDeriver, withKsa)
-  await user.click(button(/Next line/))
+  const user = show(KsaDeriver, withKsa) // opens at the second line, the first unfinished one
   await user.selectOptions(screen.getByLabelText(/already have/), 'S: Know how to judge a rolling boil')
   await user.click(button(/Use it/))
   expect(m.ksas(now)).toHaveLength(1)
@@ -81,12 +82,23 @@ it.each([['deriver', KsaDeriver], ['list', KsaList]])('shows a removed line in t
   expect(ksa().links).toEqual([])
 })
 
+it('opens where it was left, with a half-typed KSA', async () => {
+  const memory: Memory = {}
+  const user = show(KsaDeriver, lines, memory)
+  await user.click(button(/Next line/))
+  await user.type(screen.getByLabelText('Know'), 'half a tho')
+  cleanup()
+  show(KsaDeriver, lines, memory)
+  expect(screen.getByText('Line 2 of 2')).toBeTruthy()
+  expect(screen.getByLabelText<HTMLInputElement>('Know').value).toBe('half a tho')
+})
+
 it('falls back when the current line goes', async () => {
   let update!: (p: m.Project) => void
   function Wrapper() {
     const [project, setProject] = useState(lines)
     update = setProject
-    return <KsaDeriver project={project} update={setProject} />
+    return <KsaDeriver project={project} update={setProject} memory={{}} />
   }
   const { rerender } = render(<Wrapper />)
   await userEvent.click(button(/Next line/))

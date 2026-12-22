@@ -1,14 +1,16 @@
-import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
+import { type CSSProperties, type FormEvent, type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
+import { Icon, ICONS } from './Icon'
 import {
   addKsa, bareKsa, find, type Item, type KsaType, ksaLabel, ksas, ksasFor, link, markReviewed, NEEDS_FIRST, outline, type OutlineLine,
   type Project, removeItem, REQUIRED_BY, type Review, reviews, sameLink, setValue, unlink,
 } from './model'
+import { isDone, markLooked } from './progress'
 import { ReviewNote } from './ReviewNote'
-import { WalkerNav } from './WalkerNav'
-import './hierarchy.css'
+import type { Update } from './useProject'
+import { Empty, type Entry, useWalk, Walker, type WalkProps } from './Walker'
 import './ksas.css'
 
-type Props = { project: Project; update: (fn: (p: Project) => Project) => void }
+type Props = { project: Project; update: Update }
 
 const TYPES: { type: KsaType; one: string; many: string }[] = [
   { type: 'K', one: 'Knowledge', many: 'Knowledge' },
@@ -58,23 +60,70 @@ function KsaReview({ review, path, onDone }: {
   )
 }
 
-export function KsaDeriver({ project, update }: Props) {
+/** Every line, as a list to jump around in. One stop for the keyboard, with the arrow keys inside it. */
+function LineList({ lines, entries, counts, at, onGo }: {
+  lines: OutlineLine[]
+  entries: Entry[]
+  counts: number[]
+  at: number
+  onGo: (n: number) => void
+}) {
+  const list = useRef<HTMLOListElement>(null)
+  // In braces: newer browsers return a promise here, which React would take for a cleanup.
+  useEffect(() => { list.current?.children[at]?.scrollIntoView?.({ block: 'nearest' }) }, [at])
+  const onKeyDown = (e: KeyboardEvent, i: number) => {
+    const to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : -1
+    if (!lines[to]) return
+    e.preventDefault()
+    onGo(to)
+    list.current!.children[to]!.querySelector('button')!.focus()
+  }
+  return (
+    <ol className="walk-lines" aria-label="Lines" ref={list}>
+      {lines.map((l, i) => (
+        <li key={l.item.id} data-task={l.depth === 0 || undefined} style={{ '--depth': Math.min(l.depth, 4) } as CSSProperties}>
+          <button
+            type="button"
+            tabIndex={i === at ? 0 : -1}
+            aria-current={i === at || undefined}
+            onClick={() => onGo(i)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+          >
+            <span className="number">{l.number}.</span>
+            <span>{textOf(l.item)}</span>
+            <span className={entries[i]!.flagged ? 'state is-flagged' : 'state'}>
+              {counts[i]! > 0 && count(counts[i]!)}
+              {entries[i]!.flagged
+                ? <><Icon d={ICONS.flag} /><span className="visually-hidden">needs review</span></>
+                : entries[i]!.done && <><Icon d={ICONS.check} /><span className="visually-hidden">looked at</span></>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export function KsaDeriver({ project, update, memory, guidance, after, outlineHref }: Props & WalkProps) {
   const lines = outline(project)
-  const [current, setCurrent] = useState({ id: '', at: 0 })
-  const [type, setType] = useState<KsaType>('K')
-  const [text, setText] = useState('')
+  const done = (item: Item) => isDone(project, 'ksas', item)
+  const pending = ksaReviews(project)
+  const walk = useWalk(lines.map((l) => l.item), (i) => done(i) && !pending.some((r) => r.link.to === i.id), memory)
+  const { at, heading: title } = walk
+  const [draft, setDraft] = useState(memory.draft ?? { type: 'K', text: '' })
+  const { text } = draft
+  const type = draft.type as KsaType
+  const write = (change: Partial<typeof draft>) => setDraft((d) => (memory.draft = { ...d, ...change }))
   const [picked, setPicked] = useState('')
-  const [note, setNote] = useState('')
+  const [note, showNote] = useState('')
+  /** The added space makes a screen reader say the same message twice. */
+  const setNote = (text: string) => showNote((was) => (text && was === text ? `${text}\u00a0` : text))
   const radios = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const reuse = useRef<HTMLSelectElement>(null)
 
-  const pending = ksaReviews(project)
   const removed = pending.filter((r) => r.now === null)
-  const found = lines.findIndex((l) => l.item.id === current.id)
-  // A line that has gone gives way to whatever now sits in its place.
-  const at = found < 0 ? Math.min(current.at, lines.length - 1) : found
   const line = lines[at]
 
   const review = (r: Review) => {
@@ -94,10 +143,10 @@ export function KsaDeriver({ project, update }: Props) {
   )
   if (!line) {
     return (
-      <div className="ksa">
-        {orphans}
-        <p>Write the outline first. Its lines will then show here one at a time.</p>
-      </div>
+      <>
+        {orphans && <div className="ask">{orphans}</div>}
+        <Empty href={outlineHref}>Write the outline first. Its lines will then show here one at a time.</Empty>
+      </>
     )
   }
 
@@ -112,11 +161,26 @@ export function KsaDeriver({ project, update }: Props) {
   const reusable = others.some((k) => k.id === picked) ? picked : ''
 
   const go = (n: number) => {
-    const to = lines[n]
-    if (!to) return
-    setCurrent({ id: to.item.id, at: n })
+    walk.go(n)
     setNote('')
   }
+  const look = () => update((p) => markLooked(p, 'ksas', line.item), { quiet: true })
+  const jump = (n: number) => {
+    if (n === at) return
+    look()
+    go(n)
+  }
+  const counts = lines.map((l) => ksasFor(project, l.item.id).length)
+  const entries = lines.map((l, i) => {
+    const flagged = pending.some((r) => r.link.to === l.item.id)
+    const n = counts[i]!
+    return {
+      id: l.item.id,
+      text: `${l.path} ${textOf(l.item)}${n > 0 ? ` (${count(n)}${flagged ? ', needs review' : ''})` : ''}`,
+      done: done(l.item),
+      flagged,
+    }
+  })
   const add = (e: FormEvent) => {
     e.preventDefault()
     field.current?.focus()
@@ -128,32 +192,26 @@ export function KsaDeriver({ project, update }: Props) {
           : 'This line already has that one.',
     )
     update((p) => addKsa(p, lineId, type, text))
-    setText('')
+    write({ text: '' })
   }
 
   return (
-    <div className="ksa">
+    <Walker
+      noun="Line"
+      doneWord="looked at"
+      entries={entries}
+      walk={{ at, go, heading: title }}
+      title={`${line.path} ${textOf(line.item)}`}
+      above={above.map((l) => <p key={l.item.id}>{l.path} {textOf(l.item)}</p>)}
+      onLeave={look}
+      after={after}
+      guidance={guidance}
+      side={<LineList lines={lines} entries={entries} counts={counts} at={at} onGo={jump} />}
+    >
       {orphans}
 
-      <WalkerNav
-        noun="line"
-        at={at}
-        onGo={go}
-        options={lines.map((l) => {
-          const n = ksasFor(project, l.item.id).length
-          const flag = pending.some((r) => r.link.to === l.item.id) ? ', needs review' : ''
-          return { id: l.item.id, text: `${l.path} ${textOf(l.item)}${n > 0 ? ` (${count(n)}${flag})` : ''}` }
-        })}
-      />
-
-      <div className="ksa-line" role="status">
-        <p className="muted small">Line {at + 1} of {lines.length}</p>
-        {above.map((l) => <p key={l.item.id} className="muted">{l.path} {textOf(l.item)}</p>)}
-        <h3>{line.path} {textOf(line.item)}</h3>
-      </div>
-
-      <section>
-        <h4 ref={heading} tabIndex={-1}>KSAs for this line</h4>
+      <section className="ksa-here">
+        <h3 ref={heading} tabIndex={-1}>Knowledge, skills and abilities (KSAs)</h3>
         {here.length === 0 && <p className="muted">None on this line. That’s normal, many lines don’t need one.</p>}
         <ul className="ksa-rows">
           {here.map((k) => {
@@ -183,12 +241,12 @@ export function KsaDeriver({ project, update }: Props) {
       </section>
 
       <form className="ksa-add" onSubmit={add}>
-        <h4>Add a KSA</h4>
+        <h3>Add a KSA</h3>
         <fieldset>
           <legend className="visually-hidden">Type</legend>
           {TYPES.map((t) => (
             <label key={t.type}>
-              <input type="radio" name={radios} checked={type === t.type} onChange={() => setType(t.type)} />
+              <input type="radio" name={radios} checked={type === t.type} onChange={() => write({ type: t.type })} />
               {t.one}
             </label>
           ))}
@@ -196,9 +254,9 @@ export function KsaDeriver({ project, update }: Props) {
         <div className="ksa-entry">
           <label>
             <span>{prefix(type)}</span>
-            <input ref={field} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
+            <input ref={field} value={text} onChange={(e) => write({ text: e.target.value })} autoComplete="off" />
           </label>
-          <button className="primary">Add</button>
+          <button className="button">Add</button>
         </div>
       </form>
 
@@ -233,7 +291,7 @@ export function KsaDeriver({ project, update }: Props) {
           </button>
         </div>
       )}
-    </div>
+    </Walker>
   )
 }
 
@@ -268,7 +326,7 @@ export function KsaList({ project, update, readBack }: Props & { readBack?: stri
         const group = all.filter((k) => k.values.type === type)
         return group.length > 0 && (
           <section key={type}>
-            <h3>{type}: {many} ({group.length})</h3>
+            <h2>{type}: {many} ({group.length})</h2>
             <ul className="ksa-rows">
               {group.map((k) => {
                 const text = k.values.text ?? ''
@@ -280,6 +338,7 @@ export function KsaList({ project, update, readBack }: Props & { readBack?: stri
                       <label className="ksa-text">
                         <span>{prefix(type)}</span>
                         <textarea
+                          id={`ksa-${k.id}`}
                           rows={1}
                           value={text}
                           onChange={(e) => update((p) => setValue(p, k.id, 'text', e.target.value.replace(/\s*\n\s*/g, ' ')))}
@@ -345,12 +404,10 @@ export function KsaList({ project, update, readBack }: Props & { readBack?: stri
                     {needs.length === 0 ? (
                       <p className="muted small">No outline line needs this KSA now.</p>
                     ) : (
-                      <div className="small">
-                        <p className="muted">Needed by</p>
-                        <ul className="ksa-needs">
-                          {needs.map((l) => <li key={l.item.id}>{l.path} {textOf(l.item)}</li>)}
-                        </ul>
-                      </div>
+                      <details className="ksa-needs small">
+                        <summary>Needed by {needs.length} line{needs.length === 1 ? '' : 's'}</summary>
+                        <ul>{needs.map((l) => <li key={l.item.id}>{l.path} {textOf(l.item)}</li>)}</ul>
+                      </details>
                     )}
                   </li>
                 )

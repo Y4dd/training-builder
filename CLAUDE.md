@@ -23,7 +23,8 @@ npm run build:private  # the same with the private pack; never publish it
 - `src/pack.ts`: the types for a course pack. `packs/*/…json` holds the steps, sections, fields, hints and finished-page layout as data. The screens hold only K/S/A and their names, “Know”/“Know how to”, and “Decision”; every other word from a course goes in its pack. Nothing validates a pack yet, so a typo in one shows up as a broken screen.
 - `src/packs.ts`: loads packs, private first. Packs share step, section and field ids, so a project opens in any of them.
 - `src/App.tsx`: the shell. `SectionBody` maps a section's `type` to its screen: `form`, `outline`, `ksas`, `ksaList`, `relationships`, `prerequisites`.
-- `src/OutlineEditor.tsx`, `src/Ksas.tsx`, `src/HierarchySteps.tsx`, `src/StepDocument.tsx`: the screens. `WalkerNav` and `ReviewNote` are shared between them.
+- `src/OutlineEditor.tsx`, `src/Ksas.tsx`, `src/HierarchySteps.tsx`, `src/StepDocument.tsx`: the screens. `ReviewNote` is shared. `src/Walker.tsx` is the frame for every section gone through one entry at a time: a map of all entries, with the question docked at its right.
+- `src/progress.ts`: how far along each section is, computed from the answers.
 - `src/hierarchy.ts`: what must be learned before what, and the prerequisite decisions. `src/layout.ts` places the boxes and arrows, `src/HierarchyDrawing.tsx` draws them.
 - `src/useProject.ts`, `src/storage.ts`: saving in the browser, undo, other tabs, export.
 
@@ -37,11 +38,17 @@ npm run build:private  # the same with the private pack; never publish it
 - **The drawing is laid out by the app**, never by hand: prerequisites always sit below one straight line. "Partly" and undecided items stay above it. `hierarchy.test.ts` checks random hierarchies for overlaps.
 - **A carried field** shows text written elsewhere and is linked on the first edit beside it.
 - **A KSA exists once** and links to every line that needs it. Its text is stored without "know" or "know how to"; `ksaLabel` adds it. This squares the slides (names of 1–5 words) with the example's "A: Know how to …".
+- **The look is the category standard**, chosen by the user on 2026-12-21 over two bolder themes: light grey menu, white surfaces, Inter, one blue. Blue means the current place or the next action, amber only “needs review”, grey “already known”. One primary button per screen, and it is the next piece of work. Colors are tokens in `src/styles.css`. The brief is `.impeccable/surfaces/src-app-tsx.md`.
+- **Progress is computed**, except “looked at” (`values['looked:…']`), stored when the user moves on from a line or box, because many need nothing. It is saved with `quiet`, so it never takes away an Undo offer.
+- **Ctrl+Z works from any text box** except a half-typed KSA: typing in the others changes the project, which already ends the Undo offer.
+- **A walker opens** where it was left, else at the first entry to review or finish. The place and a half-typed KSA are kept in memory only (`Memory`), not in the project.
+- **Reviews and blanks open the exact field, line or box** (`openAt` in `App.tsx`). A finished page lists them beside Print and never blocks printing.
+- **Printed labels stay at 8 points or more**: `printPage` picks a larger page instead of shrinking the drawing.
 - **Output is a web page**, with print to PDF (December 2026). Word export is an optional last phase.
 - **Validation** covers only what the materials state outright and a machine can check. Everything else is a hint.
 - **`hintsFor` is the seam** for any later source of hints.
 - **The port is fixed** (`vite.config.ts`): browsers keep saved work per address, so another port would look like lost work.
-- **One project per browser**, replaced only after asking. Undo is offered until the next change.
+- **One project per browser**, replaced only after asking. Undo is offered until the next change, for removals and pasted lists.
 - **Template mistakes** keep the instructor's wording, with a small correction note beside it.
 - When objectives and tests disagree on whether a KSA is trained alone, the tests' answer wins, prefilled from the objective: the practice form points to the tests.
 - A KSA may be partly prerequisite, with a note; it is still trained.

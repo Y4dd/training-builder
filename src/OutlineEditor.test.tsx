@@ -96,7 +96,9 @@ it('removes an empty line on Backspace, but not one with lines inside', async ()
 
 it('switches a step to a decision and prompts for its options', async () => {
   const user = setup()
+  await user.click(box('Task 1'))
   expect(screen.queryByRole('combobox', { name: 'Type of line 1' })).toBeNull()
+  await user.click(box('Step 1.a'))
   await user.selectOptions(screen.getByRole('combobox', { name: 'Type of line 1.a' }), 'Decision')
   expect(box('Decision 1.a')).toBeTruthy()
   await user.click(button('Add an option to 1.a'))
@@ -106,11 +108,15 @@ it('switches a step to a decision and prompts for its options', async () => {
 
 it('moves, nests, adds and removes with the buttons', async () => {
   const user = setup()
+  expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull() // only the line in use shows them
+  await user.click(box('Task 1'))
   expect(button('Move 1 up').disabled).toBe(true)
   expect(button('Un-nest 1').disabled).toBe(true)
+  await user.click(box('Step 1.a'))
   expect(button('Nest 1.a under the line above').disabled).toBe(true)
-  expect(button('Move 2 down').disabled).toBe(true)
   expect(button('Move 1.a down').disabled).toBe(false)
+  await user.click(box('Task 2'))
+  expect(button('Move 2 down').disabled).toBe(true)
 
   await user.click(button('Nest 2 under the line above'))
   expect(lines()).toEqual(['1 Prepare', '1.a Wash', '1.b Is it dry?', '1.c Finish'])
@@ -120,17 +126,52 @@ it('moves, nests, adds and removes with the buttons', async () => {
   expect(document.activeElement).toBe(box('Step 1.a').closest('li'))
   await user.click(button('Add a step inside 1.a'))
   expect(document.activeElement).toBe(box('Step 1.a.i'))
+  await user.click(box('Task 1'))
   await user.click(button('Remove 1'))
   expect(lines()).toEqual([])
   expect(document.activeElement).toBe(button('Add a task'))
 })
 
-it('turns pasted newlines into spaces and keeps the caret', async () => {
+it('turns a pasted list into lines, nested by its indents and without its numbers', async () => {
   const user = setup()
-  const line = box('Step 1.a')
-  await user.click(line)
-  line.setSelectionRange(0, 0)
-  await user.paste('Soak\nthen\n')
-  expect(line.value).toBe('Soak then Wash')
-  expect(line.selectionStart).toBe(10)
+  await user.click(box('Step 1.a'))
+  await user.paste(' well\n')
+  expect(lines()[1]).toBe('1.a Wash well')
+  await user.keyboard('{Enter}')
+  await user.paste('1. Rinse\n\ta) Cold water\n\t\t- Ten seconds\n\tb) Warm water\n2 cups of soap\n')
+  expect(lines()).toEqual([
+    '1 Prepare', '1.a Wash well', '1.b Rinse', '1.b.i Cold water', '1.b.i.1 Ten seconds', '1.b.ii Warm water',
+    '1.c 2 cups of soap', '1.d Is it dry?', '2 Finish',
+  ])
+  expect(document.activeElement).toBe(box('Step 1.c'))
+})
+
+it('goes from line to line with the arrow keys and says where a move ended', async () => {
+  const user = setup()
+  await user.click(box('Step 1.a'))
+  await user.keyboard('{ArrowDown}')
+  expect(document.activeElement).toBe(box('Decision 1.b'))
+  await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
+  expect(screen.getByRole('status').textContent).toBe('Moved to 1.a.')
+  await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
+  expect(screen.getByRole('status').textContent).toBe('It can’t move further that way.')
+})
+
+it('keeps the text after the caret last, and knows Word’s markers from ordinary text', async () => {
+  const user = setup()
+  const wash = box('Step 1.a') as HTMLTextAreaElement
+  await user.click(wash)
+  wash.setSelectionRange(2, 2)
+  await user.paste('it\n§\tRinse\no\tDry\n(a) Fold\n1.1\tStack\n1.5 cups of fre')
+  expect(lines().slice(1, 7)).toEqual(['1.a Wait', '1.b Rinse', '1.c Dry', '1.d Fold', '1.e Stack', '1.f 1.5 cups of fresh'])
+})
+
+it('gives each line one Tab stop for its type and buttons', async () => {
+  const user = setup()
+  await user.click(box('Step 1.a'))
+  await user.tab()
+  await user.keyboard('{ArrowRight}')
+  expect(document.activeElement).toBe(button('Move 1.a down'))
+  await user.tab()
+  expect(document.activeElement).toBe(box('Decision 1.b'))
 })

@@ -1,59 +1,78 @@
-@import '@fontsource-variable/source-sans-3';
-@import '@fontsource-variable/source-serif-4';
+@import '@fontsource-variable/inter';
 
-/* A desk tool for long writing sessions: quiet neutrals, one spruce accent for the current place
-   and the main action, ochre only for "needs review". The serif is only for finished documents. */
+/* A quiet work tool for long sessions: light grey rail, white surfaces, hairlines. Blue is the current
+   place and the next action, amber is only "needs review", grey is what learners already know. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fbfcfb, #151a19);
-  --panel: light-dark(#f0f3f1, #1c2321);
-  --line: light-dark(#d3dad6, #35403c);
-  --field-line: light-dark(#7d8a84, #74827c);
-  --ink: light-dark(#1b2422, #e6ebe8);
-  --muted: light-dark(#53605b, #a3b0aa);
-  --accent: light-dark(#17614f, #7cc9b1);
-  --accent-hover: light-dark(#0f4b3c, #97dac5);
-  --on-accent: light-dark(#ffffff, #10231d);
-  --accent-tint: light-dark(#e0eee9, #21382f);
-  --review: light-dark(#7a4b00, #efc170);
-  --review-tint: light-dark(#fdf1d8, #3a2d14);
-  --review-line: light-dark(#d9ac56, #80632b);
-  --danger: light-dark(#a3271d, #f2a59c);
-  --sans: 'Source Sans 3 Variable', system-ui, sans-serif;
-  --serif: 'Source Serif 4 Variable', Georgia, serif;
+  --bg: light-dark(#ffffff, #17181b);
+  --canvas: light-dark(#f8f9fb, #131417);
+  --panel: light-dark(#f4f5f8, #1d1e22);
+  --line: light-dark(#e2e4e9, #2e3037);
+  --field-line: light-dark(#878d98, #7b808c);
+  --ink: light-dark(#1a1c20, #ececef);
+  --muted: light-dark(#5a5f69, #a6aab3);
+  --accent: light-dark(#2456d6, #8fb0ff);
+  --accent-hover: light-dark(#1b45b4, #b0c7ff);
+  --accent-ink: light-dark(#1b45b4, #c3d4ff);
+  --hover: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07));
+  --on-accent: light-dark(#ffffff, #0b1a40);
+  --accent-tint: light-dark(#e9effd, #22304f);
+  --done: light-dark(#b0c3f4, #3f5798);
+  --known: light-dark(#e1e4ea, #34373f);
+  --review: light-dark(#6b4500, #ffd68a);
+  --review-tint: light-dark(#fff2d6, #3b2d0e);
+  --review-line: light-dark(#b87a08, #a87f30);
+  --danger: light-dark(#b3261e, #ffa8a0);
+  --sans: 'Inter Variable', system-ui, sans-serif;
   --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2.5rem;
-  --radius: 6px;
-  --small: 0.875rem; --body: 1.0625rem; --h3: 1.1875rem; --h2: 1.5rem;
+  --radius: 8px;
+  --bar: 3.25rem;
+  /* The shell is a step smaller than what the person writes, which stays at 1rem. */
+  --small: 0.8125rem; --body: 0.9375rem; --write: 1rem; --h3: 1.0625rem; --h2: 1.25rem; --h1: 1.5rem;
 }
 
 *, ::before, ::after { box-sizing: border-box; }
+/* So what is jumped or tabbed to stops below the bar that stays in view. */
+html { scroll-padding-top: calc(var(--bar) + 1rem); scrollbar-color: var(--field-line) transparent; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 var(--body)/1.5 var(--sans); }
 h1, h2, h3, p, ul, ol { margin: 0; }
-h1, h2, h3 { line-height: 1.25; text-wrap: balance; font-weight: 600; }
+h1, h2, h3 { line-height: 1.3; text-wrap: balance; font-weight: 600; }
+h1 { letter-spacing: -0.015em; }
+p { text-wrap: pretty; }
+a { color: var(--accent); text-underline-offset: 0.2em; }
 ::selection { background: var(--accent); color: var(--on-accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(h1, h2, h3):focus { outline: none; }
 
 button, input, textarea, select { font: inherit; color: inherit; }
 input:not([type='radio'], [type='checkbox'], [type='file']), textarea, select {
   width: 100%; padding: var(--s2) var(--s3); border: 1px solid var(--field-line); border-radius: var(--radius);
-  background: var(--bg); caret-color: var(--accent);
+  background: var(--bg); caret-color: var(--accent); font-size: var(--write);
 }
+:is(input:not([type='radio'], [type='checkbox'], [type='file']), textarea, select):focus-visible { outline-offset: 0; border-color: var(--accent); }
+input:is([type='radio'], [type='checkbox']) { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent); }
 textarea { field-sizing: content; min-height: 4.5rem; resize: vertical; }
 ::placeholder { color: var(--muted); opacity: 1; }
+.icon { flex: none; }
 
-/* Buttons: .primary is the one main action, .button any other, .quiet for repeated row actions. */
+/* Buttons: .primary is the one next piece of work, .button any other, .quiet for repeated small actions. */
 .primary, .button, .quiet {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 2.5rem;
   padding: var(--s2) var(--s4); border: 1px solid transparent; border-radius: var(--radius);
-  background: none; font-weight: 600; cursor: pointer; transition: background-color 150ms, border-color 150ms;
+  background: none; font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color 150ms, border-color 150ms;
 }
 .primary { background: var(--accent); color: var(--on-accent); }
 .primary:hover { background: var(--accent-hover); }
 .button { border-color: var(--field-line); color: var(--ink); }
 .button:hover, .quiet:hover { background: var(--accent-tint); }
 .quiet { min-height: 2rem; padding: var(--s1) var(--s2); color: var(--accent); font-size: var(--small); }
-.quiet.danger { color: var(--danger); }
-:is(.primary, .button, .quiet):disabled { opacity: 0.45; cursor: default; pointer-events: none; }
+.danger { color: var(--danger); }
+:is(.primary, .button, .quiet):disabled, .button[aria-disabled='true'] { opacity: 0.45; cursor: default; }
+:is(.primary, .button, .quiet):disabled { pointer-events: none; }
+.button[aria-disabled='true']:hover { background: none; }
+@media (pointer: coarse) {
+  .primary, .button, .quiet, select, summary { min-height: 2.75rem; }
+}
 
 .muted { color: var(--muted); }
 .small { font-size: var(--small); }
@@ -64,6 +83,7 @@ textarea { field-sizing: content; min-height: 4.5rem; resize: vertical; }
   display: grid; justify-items: start; gap: var(--s2); padding: var(--s3) var(--s4); border: 1px solid var(--review-line);
   border-radius: var(--radius); background: var(--review-tint);
 }
+.review > p { max-width: 70ch; }
 .review strong { color: var(--review); }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } }

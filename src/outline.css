@@ -19,7 +19,7 @@
 .outline-text { display: grid; grid-template-columns: minmax(0, 1fr); }
 .outline-text::after { content: attr(data-text) ' '; visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
 .outline-text > textarea, .outline-text::after {
-  grid-area: 1 / 1; min-height: 0; padding: var(--s1) var(--s2); border: 1px solid transparent;
+  grid-area: 1 / 1; min-height: 0; padding: var(--s1) var(--s2); font-size: var(--write); border: 1px solid transparent;
 }
 .outline-text > textarea { background: none; resize: none; overflow: hidden; overflow-wrap: anywhere; }
 .outline-text > textarea:hover { border-color: var(--line); }
@@ -40,20 +40,17 @@
 .outline-prompt { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); padding-left: var(--s2); }
 
 @container (min-width: 34rem) {
-  .outline-list > li { grid-template-columns: calc(var(--indent) + 2rem) minmax(0, 1fr) auto; column-gap: var(--s1); }
+  /* A fixed column, so the buttons coming and going never rewraps the text. */
+  .outline-list > li { grid-template-columns: calc(var(--indent) + 2rem) minmax(0, 1fr) 17.25rem; column-gap: var(--s1); }
   .outline-tools { grid-column: auto; padding-top: 1px; }
 }
 @container (max-width: 33.99rem) {
-  .outline-list > li { --indent: min(var(--depth) * 0.75rem, 30cqi); padding-bottom: var(--s2); }
+  .outline-list > li { --indent: min(var(--depth) * 0.75rem, 30cqi); }
+  .outline-tools[data-hover-only] { display: none; }
 }
 
-/* Faded rather than removed, so Tab still reaches them and showing them moves nothing. */
-@media (hover: hover) {
-  @container (min-width: 34rem) {
-    .outline-list > li:not(:hover, :focus-within) :is(.outline-actions, [data-kind='step'] .outline-kind) { opacity: 0; }
-  }
-}
 @media (hover: none) {
   .outline-help { display: none; }
-  .outline-actions .quiet { width: 2.25rem; min-height: 2.25rem; }
+  .outline-tools > .outline-kind { min-height: 2.75rem; }
+  .outline-actions .quiet { width: 2.75rem; min-height: 2.75rem; }
 }

@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { addItem, blankProject, childrenOf, newItem, outline, setValue, type Project } from './model'
+import { addItem, blankProject, childrenOf, ksas, newItem, outline, setValue, type Project } from './model'
 import { packFor } from './packs'
 import { sampleProject } from './sample'
-import { StepDocument } from './StepDocument'
+import { blanksIn, StepDocument } from './StepDocument'
 
 const steps = packFor('sample').steps
 const analysis = steps[0]!
@@ -19,10 +19,11 @@ beforeEach(() => {
 
 function show(project: Project, step = analysis) {
   const onEdit = vi.fn()
-  const view = render(<StepDocument project={project} step={step} onEdit={onEdit} />)
+  const onReview = vi.fn()
+  const view = render(<StepDocument project={project} step={step} onEdit={onEdit} onReview={onReview} />)
   const details = (title: string) =>
     [...view.container.querySelectorAll('details')].find((d) => d.firstElementChild!.textContent === title)!
-  return { ...view, onEdit, details }
+  return { ...view, onEdit, onReview, details }
 }
 
 it('shows the parts in the order the pack gives them', () => {
@@ -72,6 +73,24 @@ it('says which part is empty when asked to write it', async () => {
   expect(onEdit.mock.calls).toMatchObject([[{ type: 'field', field: 'trigger' }], [{ type: 'outline' }]])
 })
 
+it('says beside Print what is unfinished, and opens the first of it', async () => {
+  const user = userEvent.setup()
+  const { onEdit, unmount } = show(sample)
+  expect(screen.getByText('Nothing is blank or waiting for review')).toBeTruthy()
+  unmount()
+
+  const line = childrenOf(sample, childrenOf(sample)[0]!.id)[0]!
+  const blank = show(setValue(sample, line.id, 'text', ''))
+  await user.click(screen.getByRole('button', { name: /^1 blank/ }))
+  expect(blank.onEdit).toHaveBeenCalledWith(expect.objectContaining({ type: 'outline' }), line.id)
+  expect(onEdit).not.toHaveBeenCalled()
+  blank.unmount()
+
+  const changed = show(setValue(sample, line.id, 'text', 'Measure it'), derivation)
+  await user.click(screen.getByRole('button', { name: /^1 item to review/ }))
+  expect(changed.onReview.mock.calls[0]![0].link.to).toBe(line.id)
+})
+
 it('jumps to a task, opening it when it is collapsed', async () => {
   const { details } = show(sample)
   const task = details('Check the roots')
@@ -106,4 +125,12 @@ it('marks the KSAs whose line has changed', () => {
   const { container } = show(setValue(sample, step.id, 'text', 'Measure the pot'), derivation)
   const flagged = [...container.querySelectorAll('.doc-review')].map((el) => el.parentElement!.textContent)
   expect(flagged).toEqual(['A: Know how to read a tape measure Needs review'])
+})
+
+it('counts a task or KSA with no text as a blank wherever it is shown', () => {
+  const task = childrenOf(sample)[0]!.id
+  const ksa = ksas(sample)[0]!.id
+  const p = setValue(setValue(sample, task, 'text', ''), ksa, 'text', ' ')
+  expect(blanksIn(p, steps[2]!).map((b) => b.id)).toEqual([task, ksa])
+  expect(blanksIn(p, derivation).map((b) => b.id)).toEqual([task, ksa])
 })

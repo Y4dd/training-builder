@@ -2,18 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { describe, parseProject, type Project } from './model'
 import { KEY, load, save } from './storage'
 
+/** `undo` offers to take the change back. `quiet` is for notes on progress, which leave an earlier offer standing. */
+export type Update = (fn: (p: Project) => Project, how?: { undo?: string; quiet?: boolean }) => void
+
 type State = { project: Project | null; undo?: { label: string; project: Project } }
 
 /** The open project, saved to this browser on every change. */
 export function useProject() {
   const [start] = useState(load)
   const [state, setState] = useState<State>({ project: start.project })
-  const [saveProblem, setSaveProblem] = useState<string | null>(null)
+  const [problem, setProblem] = useState<string | null>(start.problem ?? null)
 
   // Saving what another tab just saved would send it back, over anything typed there since.
   const followed = useRef<Project | null>(null)
   useEffect(() => {
-    if (state.project && state.project !== followed.current) setSaveProblem(save(state.project))
+    if (state.project && state.project !== followed.current) setProblem(save(state.project))
   }, [state.project])
 
   // Another tab saved: follow it, or this tab's next save would write over its work.
@@ -32,11 +35,13 @@ export function useProject() {
   }, [])
 
   /** Undo is offered only until the next change, so it never takes later work with it. */
-  const update = useCallback((fn: (p: Project) => Project) => {
+  const update = useCallback<Update>((fn, how) => {
     setState((s) => {
       if (!s.project) return s
       const next = fn(s.project)
       if (next === s.project) return s
+      if (how?.quiet) return { project: next, ...(s.undo && { undo: { ...s.undo, project: fn(s.undo.project) } }) } // so undoing keeps the note
+      if (how?.undo) return { project: next, undo: { label: how.undo, project: s.project } }
       const kept = new Set(next.items.map((i) => i.id))
       const gone = s.project.items.filter((i) => !kept.has(i.id) && describe(i))
       if (!gone[0]) return { project: next }
@@ -47,10 +52,11 @@ export function useProject() {
 
   return {
     project: state.project,
-    problem: saveProblem ?? start.problem,
-    undoLabel: state.undo?.label,
+    problem,
+    offer: state.undo,
     update,
     undo: () => setState((s) => (s.undo ? { project: s.undo.project } : s)),
+    dismiss: () => setState((s) => ({ project: s.project })),
     open: (project: Project) => setState({ project }),
   }
 }

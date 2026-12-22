@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T04:32:52.160Z",
+  "title": "Design System: Training builder",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Working Blue",
+        "canonical": "light-dark(#2456d6, #8fb0ff)",
+        "tonalRamp": [
+          "oklch(15% 0.092 264)",
+          "oklch(27% 0.153 264)",
+          "oklch(38% 0.204 264)",
+          "oklch(50% 0.204 264)",
+          "oklch(61% 0.204 264)",
+          "oklch(73% 0.153 264)",
+          "oklch(84% 0.092 264)",
+          "oklch(95% 0.041 264)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Working Blue, Hover",
+        "canonical": "light-dark(#1b45b4, #b0c7ff)",
+        "tonalRamp": [
+          "oklch(15% 0.082 264)",
+          "oklch(27% 0.137 264)",
+          "oklch(38% 0.182 264)",
+          "oklch(50% 0.182 264)",
+          "oklch(61% 0.182 264)",
+          "oklch(73% 0.137 264)",
+          "oklch(84% 0.082 264)",
+          "oklch(95% 0.036 264)"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Working Blue, Text",
+        "canonical": "light-dark(#1b45b4, #c3d4ff)",
+        "tonalRamp": [
+          "oklch(15% 0.082 264)",
+          "oklch(27% 0.137 264)",
+          "oklch(38% 0.182 264)",
+          "oklch(50% 0.182 264)",
+          "oklch(61% 0.182 264)",
+          "oklch(73% 0.137 264)",
+          "oklch(84% 0.082 264)",
+          "oklch(95% 0.036 264)"
+        ]
+      },
+      "accent-tint": {
+        "role": "primary",
+        "displayName": "Blue Wash",
+        "canonical": "light-dark(#e9effd, #22304f)",
+        "tonalRamp": [
+          "oklch(15% 0.009 267)",
+          "oklch(27% 0.015 267)",
+          "oklch(38% 0.020 267)",
+          "oklch(50% 0.020 267)",
+          "oklch(61% 0.020 267)",
+          "oklch(73% 0.015 267)",
+          "oklch(84% 0.009 267)",
+          "oklch(95% 0.004 267)"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On Blue",
+        "canonical": "light-dark(#ffffff, #0b1a40)",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(27% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(50% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(73% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "done": {
+        "role": "primary",
+        "displayName": "Finished Blue",
+        "canonical": "light-dark(#b0c3f4, #3f5798)",
+        "tonalRamp": [
+          "oklch(15% 0.033 268)",
+          "oklch(27% 0.054 268)",
+          "oklch(38% 0.072 268)",
+          "oklch(50% 0.072 268)",
+          "oklch(61% 0.072 268)",
+          "oklch(73% 0.054 268)",
+          "oklch(84% 0.033 268)",
+          "oklch(95% 0.014 268)"
+        ]
+      },
+      "review": {
+        "role": "status",
+        "displayName": "Review Amber",
+        "canonical": "light-dark(#6b4500, #ffd68a)",
+        "tonalRamp": [
+          "oklch(15% 0.040 74)",
+          "oklch(27% 0.067 74)",
+          "oklch(38% 0.090 74)",
+          "oklch(50% 0.090 74)",
+          "oklch(61% 0.090 74)",
+          "oklch(73% 0.067 74)",
+          "oklch(84% 0.040 74)",
+          "oklch(95% 0.018 74)"
+        ]
+      },
+      "review-tint": {
+        "role": "status",
+        "displayName": "Review Amber, Fill",
+        "canonical": "light-dark(#fff2d6, #3b2d0e)",
+        "tonalRamp": [
+          "oklch(15% 0.018 86)",
+          "oklch(27% 0.029 86)",
+          "oklch(38% 0.039 86)",
+          "oklch(50% 0.039 86)",
+          "oklch(61% 0.039 86)",
+          "oklch(73% 0.029 86)",
+          "oklch(84% 0.018 86)",
+          "oklch(95% 0.008 86)"
+        ]
+      },
+      "review-line": {
+        "role": "status",
+        "displayName": "Review Amber, Border",
+        "canonical": "light-dark(#b87a08, #a87f30)",
+        "tonalRamp": [
+          "oklch(15% 0.059 73)",
+          "oklch(27% 0.099 73)",
+          "oklch(38% 0.132 73)",
+          "oklch(50% 0.132 73)",
+          "oklch(61% 0.132 73)",
+          "oklch(73% 0.099 73)",
+          "oklch(84% 0.059 73)",
+          "oklch(95% 0.026 73)"
+        ]
+      },
+      "danger": {
+        "role": "status",
+        "displayName": "Removal Red",
+        "canonical": "light-dark(#b3261e, #ffa8a0)",
+        "tonalRamp": [
+          "oklch(15% 0.080 29)",
+          "oklch(27% 0.134 29)",
+          "oklch(38% 0.178 29)",
+          "oklch(50% 0.178 29)",
+          "oklch(61% 0.178 29)",
+          "oklch(73% 0.134 29)",
+          "oklch(84% 0.080 29)",
+          "oklch(95% 0.036 29)"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "light-dark(#ffffff, #17181b)",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(27% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(50% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(73% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "canonical": "light-dark(#f8f9fb, #131417)",
+        "tonalRamp": [
+          "oklch(15% 0.001 265)",
+          "oklch(27% 0.002 265)",
+          "oklch(38% 0.003 265)",
+          "oklch(50% 0.003 265)",
+          "oklch(61% 0.003 265)",
+          "oklch(73% 0.002 265)",
+          "oklch(84% 0.001 265)",
+          "oklch(95% 0.001 265)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Menu Grey",
+        "canonical": "light-dark(#f4f5f8, #1d1e22)",
+        "tonalRamp": [
+          "oklch(15% 0.002 271)",
+          "oklch(27% 0.003 271)",
+          "oklch(38% 0.004 271)",
+          "oklch(50% 0.004 271)",
+          "oklch(61% 0.004 271)",
+          "oklch(73% 0.003 271)",
+          "oklch(84% 0.002 271)",
+          "oklch(95% 0.001 271)"
+        ]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover Veil",
+        "canonical": "light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.07))",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(27% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(50% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(73% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "light-dark(#e2e4e9, #2e3037)",
+        "tonalRamp": [
+          "oklch(15% 0.003 269)",
+          "oklch(27% 0.005 269)",
+          "oklch(38% 0.007 269)",
+          "oklch(50% 0.007 269)",
+          "oklch(61% 0.007 269)",
+          "oklch(73% 0.005 269)",
+          "oklch(84% 0.003 269)",
+          "oklch(95% 0.001 269)"
+        ]
+      },
+      "field-line": {
+        "role": "neutral",
+        "displayName": "Control Line",
+        "canonical": "light-dark(#878d98, #7b808c)",
+        "tonalRamp": [
+          "oklch(15% 0.008 263)",
+          "oklch(27% 0.013 263)",
+          "oklch(38% 0.018 263)",
+          "oklch(50% 0.018 263)",
+          "oklch(61% 0.018 263)",
+          "oklch(73% 0.013 263)",
+          "oklch(84% 0.008 263)",
+          "oklch(95% 0.004 263)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "light-dark(#1a1c20, #ececef)",
+        "tonalRamp": [
+          "oklch(15% 0.004 264)",
+          "oklch(27% 0.006 264)",
+          "oklch(38% 0.008 264)",
+          "oklch(50% 0.008 264)",
+          "oklch(61% 0.008 264)",
+          "oklch(73% 0.006 264)",
+          "oklch(84% 0.004 264)",
+          "oklch(95% 0.002 264)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "light-dark(#5a5f69, #a6aab3)",
+        "tonalRamp": [
+          "oklch(15% 0.008 264)",
+          "oklch(27% 0.013 264)",
+          "oklch(38% 0.017 264)",
+          "oklch(50% 0.017 264)",
+          "oklch(61% 0.017 264)",
+          "oklch(73% 0.013 264)",
+          "oklch(84% 0.008 264)",
+          "oklch(95% 0.003 264)"
+        ]
+      },
+      "known": {
+        "role": "neutral",
+        "displayName": "Known Grey",
+        "canonical": "light-dark(#e1e4ea, #34373f)",
+        "tonalRamp": [
+          "oklch(15% 0.004 265)",
+          "oklch(27% 0.007 265)",
+          "oklch(38% 0.009 265)",
+          "oklch(50% 0.009 265)",
+          "oklch(61% 0.009 265)",
+          "oklch(73% 0.007 265)",
+          "oklch(84% 0.004 265)",
+          "oklch(95% 0.002 265)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "the title of a screen."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "the entry being worked on, and dialog titles."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "the text of a finished page. Its headings are set in em, so print can scale them together."
+      },
+      "writing": {
+        "displayName": "Writing",
+        "purpose": "everything the person types."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "the interface. Field labels are the same size at 600."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "counts, status, sources and quiet buttons."
+      }
+    },
+    "shadows": [
+      {
+        "name": "toast",
+        "value": "0 6px 20px rgb(0 0 0 / 0.18)",
+        "purpose": "The undo message."
+      },
+      {
+        "name": "dialog",
+        "value": "0 16px 48px rgb(0 0 0 / 0.25)",
+        "purpose": "The replace dialog, over a dimmed page."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button-transition",
+        "value": "150ms",
+        "purpose": "Button fill and border changes. Off with reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sheet-edge-to-edge",
+        "value": "40rem"
+      },
+      {
+        "name": "menu-folds",
+        "value": "52rem"
+      },
+      {
+        "name": "top-bar-shortens",
+        "value": "60rem"
+      },
+      {
+        "name": "question-docks-right",
+        "value": "68rem"
+      },
+      {
+        "name": "guidance-beside-forms",
+        "value": "75rem"
+      },
+      {
+        "name": "guidance-beside-outline",
+        "value": "88rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one next piece of work on a screen.",
+      "html": "<button class=\"ds-primary\">Next box</button>",
+      "css": ".ds-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.5rem; padding: 0.5rem 1rem; border: 1px solid transparent; border-radius: var(--radius); background: none; font: 600 0.9375rem/1.5 var(--sans); cursor: pointer; transition: background-color 150ms, border-color 150ms; background: var(--accent); color: var(--on-accent); } .ds-primary:hover { background: var(--accent-hover); } .ds-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-primary:disabled { opacity: 0.45; cursor: default; pointer-events: none; } @media (prefers-reduced-motion: reduce) { .ds-primary { transition: none; } }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action.",
+      "html": "<button class=\"ds-button\">Previous</button>",
+      "css": ".ds-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.5rem; padding: 0.5rem 1rem; border: 1px solid transparent; border-radius: var(--radius); background: none; font: 600 0.9375rem/1.5 var(--sans); cursor: pointer; transition: background-color 150ms, border-color 150ms; border-color: var(--field-line); color: var(--ink); } .ds-button:hover { background: var(--accent-tint); } .ds-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-button:disabled { opacity: 0.45; cursor: default; pointer-events: none; } @media (prefers-reduced-motion: reduce) { .ds-button { transition: none; } }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Small actions that repeat, such as those on a row.",
+      "html": "<button class=\"ds-quiet\">Add an option</button>",
+      "css": ".ds-quiet { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.5rem; padding: 0.5rem 1rem; border: 1px solid transparent; border-radius: var(--radius); background: none; font: 600 0.9375rem/1.5 var(--sans); cursor: pointer; transition: background-color 150ms, border-color 150ms; min-height: 2rem; padding: 0.25rem 0.5rem; color: var(--accent); font-size: 0.8125rem; } .ds-quiet:hover { background: var(--accent-tint); } .ds-quiet:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-quiet:disabled { opacity: 0.45; cursor: default; pointer-events: none; } @media (prefers-reduced-motion: reduce) { .ds-quiet { transition: none; } }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above, answer at 1rem.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-f\">Project name</label><input id=\"ds-f\" value=\"Repot a houseplant\"></div>",
+      "css": ".ds-field { display: grid; gap: 0.5rem; font: 400 0.9375rem/1.5 var(--sans); color: var(--ink); } .ds-field label { font-weight: 600; } .ds-field input { box-sizing: border-box; width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--bg); color: inherit; font: inherit; font-size: 1rem; caret-color: var(--accent); } .ds-field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }"
+    },
+    {
+      "name": "Step Menu",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Numbered steps with a count, a tick or an amber flag at the right.",
+      "html": "<nav class=\"ds-menu\" aria-label=\"Example steps\"><a href=\"#\" aria-current=\"page\"><span class=\"ds-n\">1</span><span class=\"ds-t\">First step</span><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M3.5 8.5l3 3 6-7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a><a href=\"#\"><span class=\"ds-n\">2</span><span class=\"ds-t\">Second step</span><span class=\"ds-n\">3/8</span></a><a href=\"#\"><span class=\"ds-n\">3</span><span class=\"ds-t\">Third step</span><span class=\"ds-flag\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M4 14V2.5h7.5L10 5.5l1.5 3H4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>2</span></a></nav>",
+      "css": ".ds-menu { width: 14rem; padding: 0.75rem; background: var(--panel); font: 600 0.9375rem/1.5 var(--sans); } .ds-menu a { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; box-sizing: border-box; padding: 0.25rem 0.5rem; border-radius: var(--radius); color: var(--ink); text-decoration: none; } .ds-menu a:hover { background: var(--hover); } .ds-menu a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-menu a[aria-current] { background: var(--accent-tint); color: var(--accent-ink); } .ds-menu a > svg { color: var(--muted); } .ds-t { flex: 1; } .ds-n { color: var(--muted); font-size: 0.8125rem; font-weight: 500; font-variant-numeric: tabular-nums; } .ds-flag { display: inline-flex; align-items: center; gap: 2px; padding: 0 0.25rem; border: 1px solid var(--review-line); border-radius: var(--radius); background: var(--review-tint); color: var(--review); font-size: 0.8125rem; } .ds-flag svg { width: 12px; height: 12px; }"
+    },
+    {
+      "name": "Review Note",
+      "kind": "card",
+      "refersTo": "review-note",
+      "description": "Shown where an answer rests on something that changed.",
+      "html": "<div class=\"ds-review\"><p><strong>Needs review.</strong> This line said “Fill the pot”. It now says “Fill the pot halfway”.</p><button>Still right</button></div>",
+      "css": ".ds-review { display: grid; justify-items: start; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--review-line); border-radius: var(--radius); background: var(--review-tint); color: var(--ink); font: 400 0.9375rem/1.5 var(--sans); } .ds-review p { margin: 0; max-width: 70ch; } .ds-review strong { color: var(--review); } .ds-review button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.5rem; padding: 0.5rem 1rem; border: 1px solid transparent; border-radius: var(--radius); background: none; font: 600 0.9375rem/1.5 var(--sans); cursor: pointer; transition: background-color 150ms, border-color 150ms; border-color: var(--field-line); color: var(--ink); } .ds-review button:hover { background: var(--accent-tint); } .ds-review button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-review button:disabled { opacity: 0.45; cursor: default; pointer-events: none; } @media (prefers-reduced-motion: reduce) { .ds-review button { transition: none; } }"
+    },
+    {
+      "name": "Choice Rows",
+      "kind": "input",
+      "refersTo": "choice",
+      "description": "One full-width row per answer. The whole row can be clicked.",
+      "html": "<fieldset class=\"ds-choices\"><legend>Which one fits?</legend><label><input type=\"radio\" name=\"ds-c\" checked>The first answer</label><label><input type=\"radio\" name=\"ds-c\">The second answer</label></fieldset>",
+      "css": ".ds-choices { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: 0; color: var(--ink); font: 400 0.9375rem/1.5 var(--sans); } .ds-choices legend { padding: 0; margin-bottom: 0.5rem; font-weight: 600; } .ds-choices label { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--field-line); border-radius: var(--radius); cursor: pointer; } .ds-choices input { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent); outline: none; } .ds-choices label:hover { background: var(--canvas); } .ds-choices label:has(:checked) { border-color: var(--accent); background: var(--accent-tint); } .ds-choices label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Progress Ticks",
+      "kind": "custom",
+      "description": "One tick per entry: finished, current, needs review, still to do.",
+      "html": "<div class=\"ds-progress\"><p>2 of 5 looked at</p><span aria-hidden=\"true\"><i class=\"ds-done\"></i><i class=\"ds-done\"></i><i class=\"ds-now\"></i><i class=\"ds-flagged\"></i><i></i></span></div>",
+      "css": ".ds-progress { color: var(--ink); font: 600 0.8125rem/1.5 var(--sans); font-variant-numeric: tabular-nums; } .ds-progress p { margin: 0; } .ds-progress span { display: flex; gap: 2px; margin-top: 6px; } .ds-progress i { width: 1rem; height: 6px; border-radius: 2px; background: var(--known); } .ds-progress .ds-done { background: var(--done); } .ds-progress .ds-flagged { background: var(--review-line); } .ds-progress .ds-now { background: var(--accent); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Category Standard",
+    "overview": "This is a quiet, familiar work tool for long typing sessions. It looks like the good editors people already know: a light grey menu, white surfaces, thin lines, one typeface and one blue. The user chose this look on 2026-12-21 over two bolder themes.\n\nThe person's own words and the drawing are the content. The interface is a step smaller than what they write, and it stays out of the way. Color always carries a meaning, so a screen with nothing to flag is almost all neutral.\n\nLight and dark come from the same tokens. Each color is one `light-dark()` pair in `src/styles.css`, and the system setting picks the side.",
+    "keyCharacteristics": [
+      "Light grey menu, white work area, hairline dividers",
+      "One blue, for where you are and what to do next",
+      "Amber for \"needs review\", grey for \"already known\"",
+      "Inter throughout, with weight and size doing the ranking",
+      "One primary button at most, and it is the next piece of work"
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Blue marks the current place, the current choice, or something to act on. Do not use it as decoration or to label a type of thing.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amber Rule",
+        "body": "Amber means \"needs review\" and nothing else. Pair it with the flag icon or the words \"Needs review\".",
+        "section": "colors"
+      },
+      {
+        "name": "The Pair Rule",
+        "body": "Every new color is a `light-dark()` token in `src/styles.css`. Printing relies on this: it switches the page to light and every color follows.",
+        "section": "colors"
+      },
+      {
+        "name": "The Writer First Rule",
+        "body": "What the person types is at least 1rem. Labels, hints and menus around it are smaller.",
+        "section": "typography"
+      },
+      {
+        "name": "The Steady Numbers Rule",
+        "body": "Counts and positions use tabular figures, so they don't shift as they change.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Rule",
+        "body": "If it sits in the page, it has no shadow. Give it a hairline or a different grey.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep to one primary button on a screen, and make it the next piece of work.",
+      "Do use the control line for anything that can be typed in or clicked, and the hairline for dividers.",
+      "Do back every status color with an icon, a word or a line style.",
+      "Do take sizes, spacing and colors from the tokens in `src/styles.css`.",
+      "Do check new screens in light and dark, wide and narrow."
+    ],
+    "donts": [
+      "Don't add a second accent color or a second typeface.",
+      "Don't use amber for errors, tips or emphasis.",
+      "Don't make the link to the next section primary while the current one is unfinished.",
+      "Don't put a shadow on anything that sits in the page.",
+      "Don't shrink a printed drawing's labels below 8 points."
+    ]
+  }
+}

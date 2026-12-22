@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { App } from './App'
-import { blankProject, ksas, parseProject } from './model'
+import { addItem, blankProject, ksas, newItem, parseProject } from './model'
 import { sampleProject } from './sample'
 import { KEY, save } from './storage'
 
@@ -14,11 +14,21 @@ beforeEach(() => {
   localStorage.clear()
   location.hash = ''
   window.scrollTo = vi.fn() as never
+  Element.prototype.scrollIntoView = vi.fn()
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
 })
 
-async function go(name: RegExp) {
-  await userEvent.click(within(screen.getByRole('navigation', { name: 'Steps' })).getByRole('link', { name }))
+const nav = () => within(screen.getByRole('navigation', { name: 'Steps' }))
+
+/** Opens a section from the menu, which shows only the current step's sections. */
+async function go(step: RegExp, section: RegExp) {
+  const list = nav().getAllByRole('listitem').filter((li) => li.querySelector(':scope > a > .steps-title'))
+  await userEvent.click(list.find((li) => step.test(li.querySelector('.steps-title')!.textContent!))!.querySelector('a')!)
+  await userEvent.click(await nav().findByRole('link', { name: section }))
 }
 
 it('carries the outline into the KSAs and flags them when a step changes', async () => {
@@ -26,13 +36,13 @@ it('carries the outline into the KSAs and flags them when a step changes', async
   save(sampleProject('sample'))
   render(<App />)
 
-  await go(/task outline/i)
+  await go(/^task analysis/i, /task outline/i)
   const step = main().getByDisplayValue('Measure the width of the current pot')
   await user.type(step, ' in cm')
   expect(screen.getAllByText('1 to review').length).toBeGreaterThan(0)
   expect(ksas(saved()).map((k) => k.values.text)).toEqual(ksas(sampleProject('sample')).map((k) => k.values.text))
 
-  await go(/unique ksas/i)
+  await go(/ksa derivation/i, /unique ksas/i)
   await user.click(main().getByRole('button', { name: /still right/i }))
   expect(screen.queryByText('1 to review')).toBeNull()
 })
@@ -82,8 +92,9 @@ it('undoes a removal', async () => {
   save(sampleProject('sample'))
   const before = saved()
   render(<App />)
-  await go(/task outline/i)
-  await user.click(main().getAllByRole('button', { name: /^remove/i })[0]!)
+  await go(/^task analysis/i, /task outline/i)
+  await user.click(main().getByLabelText('Task 1'))
+  await user.click(main().getByRole('button', { name: 'Remove 1' }))
   expect(saved().items.length).toBeLessThan(before.items.length)
   await user.click(screen.getByRole('button', { name: 'Undo' }))
   expect(saved()).toEqual(before)
@@ -102,21 +113,21 @@ it('carries the performance into the T-Pop and checks the answers the way the co
   save(blankProject('sample'))
   render(<App />)
   await user.type(screen.getByLabelText('What they will learn to do'), 'Tie a knot')
-  await go(/who it is for/i)
+  await go(/^learners/i, /who it is for/i)
   expect(main().getByText(/Tie a knot/)).toBeTruthy()
   await user.type(main().getByLabelText('Learners'), 'Scouts')
 
-  await go(/about the learners/i)
-  expect(main().getByText('0 of 16 answered.')).toBeTruthy()
+  await go(/^learners/i, /about the learners/i)
+  expect(main().getByText('0 of 16 answered')).toBeTruthy()
   await user.type(main().getByLabelText('How well do they read?'), 'Well')
   expect(main().getByText('Say more than one word.')).toBeTruthy()
   await user.type(main().getByLabelText('How well do they read?'), ' enough')
   expect(main().queryByText('Say more than one word.')).toBeNull()
-  expect(main().getByText('1 of 16 answered.')).toBeTruthy()
+  expect(main().getByText('1 of 16 answered')).toBeTruthy()
 
-  await go(/performance, trigger/i)
+  await go(/^task analysis/i, /performance, trigger/i)
   await user.type(main().getByLabelText('What they will learn to do'), ' fast')
-  await go(/who it is for/i)
+  await go(/^learners/i, /who it is for/i)
   await user.type(main().getByLabelText('Learners'), ' and leaders')
   expect(main().getByText(/It now says “Tie a knot fast”/)).toBeTruthy() // typing beside it settles nothing
   await user.click(main().getByRole('button', { name: /still right/i }))
@@ -127,22 +138,21 @@ it('sets what comes first, blocks a loop, and shows the review where it can be s
   const user = userEvent.setup()
   save(sampleProject('sample'))
   render(<App />)
-  await go(/what comes first/i)
+  await go(/learning hierarchy/i, /what comes first/i)
   await user.selectOptions(main().getByLabelText('Go to box'), 'Repot the plant')
   expect(main().getByRole('checkbox', { name: 'Remove the plant' })).toHaveProperty('checked', true)
   await user.click(main().getByRole('checkbox', { name: 'Gather supplies' }))
   await user.selectOptions(main().getByLabelText('Go to box'), 'Gather supplies')
   expect(main().getByRole('checkbox', { name: /Repot the plant/ })).toHaveProperty('disabled', true)
 
-  await go(/task outline/i)
+  await go(/^task analysis/i, /task outline/i)
   await user.type(main().getByDisplayValue('Remove the plant'), ' gently')
-  const nav = screen.getByRole('navigation', { name: 'Steps' })
-  const flagged = [...nav.querySelectorAll('.steps > li')].filter((li) => li.querySelector('.steps-review'))
+  const flagged = [...screen.getByRole('navigation', { name: 'Steps' }).querySelectorAll('.steps > li')].filter((li) => li.querySelector('.steps-review'))
   expect(flagged.map((li) => li.querySelector('.steps-title')!.textContent)).toEqual(['Learning hierarchy', 'Starting point'])
-  await go(/what comes first/i)
+  await go(/learning hierarchy/i, /what comes first/i)
   await user.selectOptions(main().getByLabelText('Go to box'), 'Repot the plant (needs review)')
   await user.click(main().getByRole('button', { name: /still right/i }))
-  await go(/what they bring/i)
+  await go(/starting point/i, /what they bring/i)
   await user.selectOptions(main().getByLabelText('Go to box'), 'Remove the plant gently (needs review)')
   await user.click(main().getByRole('button', { name: /still right/i }))
   expect(screen.queryByText(/to review/)).toBeNull()
@@ -152,7 +162,7 @@ it('decides prerequisites with the T-Pop beside them, and shows them on the fini
   const user = userEvent.setup()
   save(sampleProject('sample'))
   render(<App />)
-  await go(/what they bring/i)
+  await go(/starting point/i, /what they bring/i)
   expect(main().getByText('About 20 to 75, most of them over 40')).toBeTruthy()
   await user.selectOptions(main().getByLabelText('Go to box'), 'K: Know signs of root rot')
   await user.click(main().getByRole('radio', { name: /^Some of it/ }))
@@ -160,4 +170,101 @@ it('decides prerequisites with the T-Pop beside them, and shows them on the fini
   location.hash = '#/prerequisites'
   expect(await main().findByText('K: Know signs of root rot (some of it)')).toBeTruthy()
   expect(main().getByText('Smell, not color')).toBeTruthy()
+})
+
+it('opens the box behind a review, and comes back to where a walk was left', async () => {
+  const user = userEvent.setup()
+  save(sampleProject('sample'))
+  render(<App />)
+  await go(/^task analysis/i, /task outline/i)
+  await user.type(main().getByDisplayValue('Remove the plant'), ' gently')
+  await user.click(nav().getByRole('button', { name: /2 to review/ }))
+  expect(await main().findByRole('heading', { level: 1, name: 'What comes first' })).toBeTruthy()
+  expect(main().getByRole('heading', { level: 2 }).textContent).toBe('Repot the plant')
+
+  await go(/^learners/i, /who it is for/i)
+  await go(/learning hierarchy/i, /what comes first/i)
+  expect(main().getByRole('heading', { level: 2 }).textContent).toBe('Repot the plant')
+})
+
+it('counts a line as looked at without taking the Undo offer away', async () => {
+  const user = userEvent.setup()
+  save(blankProject('sample'))
+  location.hash = '#/task-analysis/outline'
+  render(<App />)
+  await user.click(main().getByRole('button', { name: 'Add a task' }))
+  await user.paste('Boil water\nPour\nServe')
+  expect(screen.getByText('Pasted 3 lines')).toBeTruthy()
+  await go(/ksa derivation/i, /ksas for each/i)
+  expect(main().getByText('0 of 3 looked at')).toBeTruthy()
+  await user.click(main().getByRole('button', { name: 'Next line' }))
+  expect(main().getByText('1 of 3 looked at')).toBeTruthy()
+  expect(screen.getByText('Pasted 3 lines')).toBeTruthy()
+
+  await user.keyboard('{Control>}z{/Control}')
+  expect(saved().items.filter((i) => i.kind === 'task').map((i) => i.values.text ?? '')).toEqual([''])
+  expect(document.activeElement).toBe(main().getByRole('heading', { level: 1 }))
+})
+
+it('lets a message about a bad file go', async () => {
+  save(sampleProject('sample'))
+  render(<App />)
+  await userEvent.upload(screen.getByLabelText('Project file'), file('nope'))
+  await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }))
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('undoes with the key from a text box, and goes back to the line that returned', async () => {
+  const user = userEvent.setup()
+  save(sampleProject('sample'))
+  location.hash = '#/task-analysis/outline'
+  render(<App />)
+  await user.click(main().getByLabelText('Step 1.b'))
+  await user.click(main().getByRole('button', { name: 'Remove 1.b' }))
+  await user.click(main().getByLabelText('Task 2'))
+  await user.keyboard('{Control>}z{/Control}')
+  expect(document.activeElement).toBe(main().getByLabelText('Step 1.b').closest('li'))
+})
+
+it('opens a carried blank where it is written', async () => {
+  save(blankProject('sample'))
+  location.hash = '#/tpop'
+  render(<App />)
+  const [, carried] = main().getAllByRole('button', { name: /^write it/i })
+  await userEvent.click(carried!)
+  expect(document.activeElement).toBe(main().getByLabelText('What they will learn to do'))
+})
+
+it('makes the unfinished box the main thing to do at the last one, and still offers the next page', async () => {
+  const user = userEvent.setup()
+  const two = ['Boil water', 'Pour'].reduce((p, text) => addItem(p, newItem('task', { text })), blankProject('sample'))
+  save(two)
+  location.hash = '#/prerequisites/decide'
+  render(<App />)
+  await user.click(main().getByRole('button', { name: 'Next box' }))
+  expect(main().getByRole('button', { name: 'Go to an unfinished box' }).className).toBe('primary')
+  expect(main().getByRole('link', { name: 'Next: finished page' }).className).toBe('button')
+  for (const _ of two.items.filter((i) => i.kind === 'task')) {
+    await user.click(main().getByRole('radio', { name: /^no/i }))
+    const next = main().queryByRole('button', { name: 'Go to an unfinished box' })
+    if (next) await user.click(next)
+  }
+  await user.click(main().getByRole('button', { name: 'Next box' }))
+  expect(main().getByRole('link', { name: 'Next: finished page' }).className).toBe('primary')
+})
+
+it('keeps progress made since a paste when the paste is undone, and returns to its line', async () => {
+  const user = userEvent.setup()
+  const [a, b] = ['Boil water', 'Pour'].map((text) => newItem('task', { text }))
+  save(addItem(addItem(blankProject('sample'), a!), b!))
+  location.hash = '#/task-analysis/outline'
+  render(<App />)
+  await user.click(main().getByLabelText('Task 2'))
+  await user.paste(' slowly\nServe')
+  await go(/ksa derivation/i, /ksas for each/i)
+  await user.click(main().getByRole('button', { name: 'Next line' }))
+  await go(/^task analysis/i, /task outline/i)
+  await user.keyboard('{Control>}z{/Control}')
+  expect(document.activeElement).toBe(main().getByLabelText('Task 2').closest('li'))
+  expect(saved().items.find((i) => i.id === a!.id)!.values['looked:ksas']).toBe('yes')
 })

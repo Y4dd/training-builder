@@ -1,51 +1,94 @@
 import { useId, useState } from 'react'
 import { allBefore, bottomUp, decide, enteringOf, members, nameOf, needs, setNeedsFirst } from './hierarchy'
 import { HierarchyDrawing } from './HierarchyDrawing'
-import { ENTERING, find, markReviewed, NEEDS_FIRST, reviews, setValue, single, type Entering, type Item, type Project } from './model'
-import type { FieldDef, Section } from './pack'
+import { ENTERING, find, markReviewed, NEEDS_FIRST, reviews, setValue, single, type Entering, type Item, type Project, type Review } from './model'
+import type { FieldDef, LineLabels, Section } from './pack'
+import { isDone, lacksNote, markLooked } from './progress'
 import { ReviewNote } from './ReviewNote'
-import { WalkerNav } from './WalkerNav'
+import type { Update } from './useProject'
+import { Empty, useWalk, Walker, type WalkProps } from './Walker'
 import './hierarchy.css'
 
-type Props = { project: Project; update: (fn: (p: Project) => Project) => void }
+type Props = WalkProps & { project: Project; update: Update }
 
-/** The entry being looked at. One that has gone gives way to whatever now sits in its place. */
-function useWalk(items: Item[]) {
-  const [current, setCurrent] = useState({ id: '', at: 0 })
-  const found = items.findIndex((i) => i.id === current.id)
-  const at = found < 0 ? Math.min(current.at, items.length - 1) : found
-  return { at, item: items[at], go: (n: number) => setCurrent({ id: items[n]!.id, at: n }) }
+const NOTHING = 'Write the outline first. Its tasks and their KSAs will then show here.'
+
+/** The drawing as the map of the walk. Picking a box brings its question into view. */
+function DrawingMap({ project, line, item, items, flagged, onPick }: {
+  project: Project
+  line?: LineLabels
+  item: Item
+  items: Item[]
+  flagged: Set<string>
+  onPick: (n: number) => void
+}) {
+  const key: [string, string][] = [
+    ...(line ? [['is-known', line.below], ['is-partly', line.partly]] as [string, string][] : []),
+    ...(flagged.size > 0 ? [['is-flagged', 'Needs review']] as [string, string][] : []),
+  ]
+  return (
+    <>
+      <HierarchyDrawing
+        project={project}
+        line={line}
+        current={item.id}
+        flagged={flagged}
+        onPick={(id) => onPick(items.findIndex((i) => i.id === id))}
+      />
+      {key.length > 0 && (
+        <p className="hierarchy-key" aria-hidden="true">
+          {key.map(([name, text]) => <span key={name}><i className={name} />{text.charAt(0).toUpperCase() + text.slice(1)}</span>)}
+        </p>
+      )}
+    </>
+  )
 }
 
-const EMPTY = <p>Write the outline first. Its tasks and their KSAs will then show here.</p>
-
 /** What must be learned before each task and KSA. */
-export function Relationships({ project, update }: Props) {
+export function Relationships({ project, update, memory, guidance, after, outlineHref }: Props) {
   const items = members(project)
-  const { at, item, go } = useWalk(items)
-  if (!item) return EMPTY
+  const done = (i: Item) => isDone(project, 'relationships', i)
+  const pending = reviews(project).filter((r) => r.link.field === NEEDS_FIRST)
+  const flagged = new Set(pending.map((r) => r.item.id))
+  const walk = useWalk(items, (i) => done(i) && !flagged.has(i.id), memory)
+  const { item, go, heading } = walk
+  if (!item) return <Empty href={outlineHref}>{NOTHING}</Empty>
 
   const map = needs(project)
-  const pending = reviews(project).filter((r) => r.link.field === NEEDS_FIRST)
   const others = items.filter((i) => i.kind === item.kind && i.id !== item.id)
   const chosen = item.links.filter((l) => l.field === NEEDS_FIRST).map((l) => l.to)
   const fromLines = item.kind === 'task' ? map.get(item.id)!.map((id) => find(project, id)!).filter((i) => i.kind === 'ksa') : []
 
+  const look = () => update((p) => markLooked(p, 'relationships', item), { quiet: true })
   return (
-    <div className="walker">
-      <WalkerNav
-        noun="box"
-        at={at}
-        onGo={go}
-        options={items.map((i) => ({
-          id: i.id,
-          text: nameOf(i) + (pending.some((r) => r.item.id === i.id) ? ' (needs review)' : ''),
-        }))}
-      />
-      <div role="status">
-        <p className="muted small">Box {at + 1} of {items.length}</p>
-        <h2>{nameOf(item)}</h2>
-      </div>
+    <Walker
+      noun="Box"
+      doneWord="looked at"
+      entries={items.map((i) => ({
+        id: i.id,
+        text: nameOf(i) + (flagged.has(i.id) ? ' (needs review)' : ''),
+        done: done(i),
+        flagged: flagged.has(i.id),
+      }))}
+      walk={walk}
+      title={nameOf(item)}
+      onLeave={look}
+      after={after}
+      guidance={guidance}
+      side={(
+        <DrawingMap
+          project={project}
+          item={item}
+          items={items}
+          flagged={flagged}
+          onPick={(n) => {
+            if (items[n] !== item) look()
+            go(n)
+            heading.current?.focus()
+          }}
+        />
+      )}
+    >
       {pending.filter((r) => r.item.id === item.id).map((r) => (
         <ReviewNote
           key={r.link.to}
@@ -53,13 +96,16 @@ export function Relationships({ project, update }: Props) {
           subject="Something learned before this"
           gone={`“${r.was}” came before this and is no longer in the hierarchy.`}
           about={nameOf(item)}
-          onDone={() => update((p) => markReviewed(p, r))}
+          onDone={() => {
+            update((p) => markReviewed(p, r))
+            heading.current?.focus()
+          }}
         />
       ))}
       {others.length === 0 ? (
         <p className="muted">There is no other {item.kind === 'task' ? 'task' : 'KSA'} to compare it with.</p>
       ) : (
-        <fieldset className="walker-choices">
+        <fieldset className="choices">
           <legend>Which {item.kind === 'task' ? 'tasks' : 'KSAs'} must be learned before this one?</legend>
           {others.map((o) => {
             const loop = allBefore(map, o.id).has(item.id)
@@ -80,60 +126,95 @@ export function Relationships({ project, update }: Props) {
       {fromLines.length > 0 && (
         <p className="muted small">Already under it, because its lines need them: {fromLines.map(nameOf).join('; ')}</p>
       )}
-      <HierarchyDrawing project={project} current={item.id} onPick={(id) => go(items.findIndex((i) => i.id === id))} />
-    </div>
+    </Walker>
   )
 }
 
 const ANSWERS: Entering[] = ['yes', 'partly', 'no']
 
 /** Whether entering students already have each task and KSA. `basis` is the T-Pop's questions, and where they are. */
-export function Prerequisites({ section, project, update, basis, from }: Props & {
+export function Prerequisites({ section, project, update, basis, from, memory, guidance, after, outlineHref }: Props & {
   section: Extract<Section, { type: 'prerequisites' }>
   basis: FieldDef[]
   from: { href: string; title: string } | undefined
 }) {
   const items = bottomUp(project)
-  const { at, item, go } = useWalk(items)
-  const radios = useId()
-  const note = useId()
-  if (!item) return EMPTY
-
   const pending = reviews(project).filter((r) => r.link.field === ENTERING)
+  const flagged = new Set(pending.map((r) => r.item.id))
+  const walk = useWalk(items, (i) => isDone(project, 'prerequisites', i) && !flagged.has(i.id), memory)
+  const { item, go, heading } = walk
+  const radios = useId()
+  const [wide] = useState(() => window.matchMedia?.('(min-width: 68rem)').matches ?? false)
+  if (!item) return <Empty href={outlineHref}>{NOTHING}</Empty>
+
   const tpop = single(project, 'tpop')
   const answers = basis.filter((f) => tpop?.values[f.id]?.trim())
   const answer = enteringOf(item)
-  const decided = items.filter(enteringOf).length
+  const settle = (r: Review) => {
+    update((p) => markReviewed(p, r))
+    heading.current?.focus()
+  }
 
   return (
-    <div className="walker">
+    <Walker
+      noun="Box"
+      doneWord="decided"
+      entries={items.map((i) => ({
+        id: i.id,
+        text: nameOf(i) + (flagged.has(i.id) ? ' (needs review)' : isDone(project, 'prerequisites', i) ? '' : lacksNote(i) ? ' (not finished)' : ' (not decided)'),
+        done: isDone(project, 'prerequisites', i),
+        flagged: flagged.has(i.id),
+      }))}
+      walk={walk}
+      title={nameOf(item)}
+      after={after}
+      guidance={(
+        <>
+          {guidance}
+          {answers.length > 0 ? (
+            <details className="walk-basis" open={wide}>
+              <summary>Your answers{from && `: ${from.title}`}</summary>
+              <dl>
+                {answers.map((f) => (
+                  <div key={f.id}>
+                    <dt>{f.label}</dt>
+                    <dd>{tpop!.values[f.id]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          ) : from && (
+            <p>These decisions rest on <a href={from.href}>{from.title}</a>, which has no answers yet.</p>
+          )}
+        </>
+      )}
+      side={(
+        <DrawingMap
+          project={project}
+          line={section.labels}
+          item={item}
+          items={items}
+          flagged={flagged}
+          onPick={(n) => {
+            go(n)
+            heading.current?.focus()
+          }}
+        />
+      )}
+    >
       {pending.filter((r) => r.item === tpop).map((r) => (
         <ReviewNote
           key={r.link.part}
           review={r}
           subject={`Since you began deciding, an answer changed. “${basis.find((f) => f.id === r.link.part)?.label ?? r.link.part}”`}
           about={basis.find((f) => f.id === r.link.part)?.label ?? r.link.part!}
-          onDone={() => update((p) => markReviewed(p, r))}
+          onDone={() => settle(r)}
         />
       ))}
-      <WalkerNav
-        noun="box"
-        at={at}
-        onGo={go}
-        options={items.map((i) => ({
-          id: i.id,
-          text: nameOf(i)
-            + (pending.some((r) => r.item.id === i.id) ? ' (needs review)' : enteringOf(i) ? '' : ' (not decided)'),
-        }))}
-      />
-      <div role="status">
-        <p className="muted small">Box {at + 1} of {items.length}, from the bottom up. {decided} decided.</p>
-        <h2>{nameOf(item)}</h2>
-      </div>
       {pending.filter((r) => r.item.id === item.id).map((r) => (
-        <ReviewNote key="self" review={r} subject="When you decided, this" about={nameOf(item)} onDone={() => update((p) => markReviewed(p, r))} />
+        <ReviewNote key="self" review={r} subject="When you decided, this" about={nameOf(item)} onDone={() => settle(r)} />
       ))}
-      <fieldset className="walker-choices">
+      <fieldset className="choices">
         <legend>{section.question}</legend>
         {ANSWERS.map((a) => (
           <label key={a}>
@@ -149,30 +230,14 @@ export function Prerequisites({ section, project, update, basis, from }: Props &
       </fieldset>
       {answer === 'partly' && (
         <div className="field">
-          <label htmlFor={note}>{section.note}</label>
+          <label htmlFor={`note-${item.id}`}>{section.note}</label>
           <textarea
-            id={note}
+            id={`note-${item.id}`}
             value={item.values.enteringNote ?? ''}
             onChange={(e) => update((p) => setValue(p, item.id, 'enteringNote', e.target.value))}
           />
         </div>
       )}
-      {answers.length > 0 ? (
-        <details className="walker-basis">
-          <summary>Your answers{from && `: ${from.title}`}</summary>
-          <dl>
-            {answers.map((f) => (
-              <div key={f.id}>
-                <dt>{f.label}</dt>
-                <dd>{tpop!.values[f.id]}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      ) : from && (
-        <p>These decisions rest on <a href={from.href}>{from.title}</a>, which has no answers yet.</p>
-      )}
-      <HierarchyDrawing project={project} line={section.labels} current={item.id} onPick={(id) => go(items.findIndex((i) => i.id === id))} />
-    </div>
+    </Walker>
   )
 }

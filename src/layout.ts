@@ -17,12 +17,12 @@ export type Drawing = {
   frame: { x: number; y: number; width: number; height: number } | null
 }
 
-const WIDTH = 144
-const GAP = 16
+const WIDTH = 152
+const GAP = 20
 const LINE_HEIGHT = 17
 const LETTERS = 19 // that fit a box's width at the drawing's font size
 const TRACK = 11
-const MOST_IN_ROW = 8 // keeps the text readable when the drawing is scaled to a printed page
+const MOST_IN_ROW = 7 // keeps the text readable when the drawing is scaled to a printed page
 
 export function wrap(text: string): string[] {
   const lines: string[] = []
@@ -87,6 +87,22 @@ function clear(x: number, taken: number[]): number {
     const at = x + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 6
     if (taken.every((t) => Math.abs(t - at) >= 5)) return at
   }
+}
+
+const LETTER = 14 * 0.75 // points, at full size
+const LEAST = 8 // points a printed label may shrink to
+const MARGIN = 0.6
+const TITLE = 1 // inches above the drawing on its page
+
+/** The smallest page that keeps a drawing's labels readable, and how wide to draw it there. All in inches. */
+export function printPage(width: number, height: number): { page: [number, number]; width: number } {
+  const [w, h] = [width / 96, height / 96]
+  const fit = ([pw, ph]: number[]) => Math.min(1, (pw! - 2 * MARGIN) / w, (ph! - 2 * MARGIN - TITLE) / h)
+  const sizes: [number, number][] = [[11, 8.5], [8.5, 11], [17, 11], [11, 17]]
+  const page = sizes.find((size) => fit(size) * LETTER >= LEAST)
+  if (page) return { page, width: w * fit(page) }
+  const scale = LEAST / LETTER
+  return { page: [Math.max(11, w * scale + 2 * MARGIN), Math.max(8.5, h * scale + 2 * MARGIN + TITLE)], width: w * scale }
 }
 
 /** @param labels given when prerequisites go below a line */

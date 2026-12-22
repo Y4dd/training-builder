@@ -1,0 +1,77 @@
+/* Going through a list one entry at a time: the map of all of them, and the question docked at its right. */
+.walk { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+/* Positioned, or the hidden text for screen readers inside them would stretch the page. */
+.walk > * { position: relative; min-width: 0; }
+.walk > .page-head { padding: var(--s4) var(--s5) 0; }
+.walk-progress { padding: var(--s2) var(--s5) var(--s4); font-size: var(--small); font-weight: 600; font-variant-numeric: tabular-nums; }
+.walk-ticks { display: flex; gap: clamp(1px, 0.5%, 2px); max-width: 22rem; margin-top: 6px; }
+.walk-ticks i { flex: 0 1 1rem; min-width: 1px; height: 6px; border-radius: 2px; background: var(--known); }
+.walk-ticks .is-done { background: var(--done); }
+.walk-ticks .is-flagged { background: var(--review-line); }
+.walk-ticks .is-now { background: var(--accent); }
+
+.ask { display: grid; align-content: start; gap: var(--s4); padding: var(--s4) var(--s5) var(--s5); border-top: 1px solid var(--line); background: var(--bg); }
+.ask > * { min-width: 0; }
+.walk-where { display: flex; align-items: center; gap: var(--s3); color: var(--muted); font-size: var(--small); font-variant-numeric: tabular-nums; }
+.walk-where > p { flex: none; }
+.walk-where select { min-height: 2rem; padding: var(--s1) var(--s2); border-color: var(--line); color: var(--ink); font-size: var(--small); text-overflow: ellipsis; }
+.walk-title { display: grid; gap: var(--s1); }
+.walk-title h2 { font-size: var(--h2); text-wrap: pretty; }
+.walk-title > p { color: var(--muted); font-size: 0.875rem; }
+
+.choices { display: grid; gap: var(--s2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.choices legend { padding: 0; margin-bottom: var(--s2); font-weight: 600; }
+.choices label {
+  display: flex; align-items: center; gap: var(--s3); min-height: 2.75rem; padding: var(--s2) var(--s3);
+  border: 1px solid var(--field-line); border-radius: var(--radius); cursor: pointer;
+}
+.choices label:hover { background: var(--canvas); }
+.choices label:has(:checked) { border-color: var(--accent); background: var(--accent-tint); }
+.choices label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.choices :focus-visible { outline: none; }
+.choices label:has(:disabled) { border-color: var(--line); background: none; color: var(--muted); cursor: default; }
+
+/* What the keyboard reaches must not stop behind the buttons that stay in view. */
+html:has(.walk-go) { scroll-padding-bottom: 5.5rem; }
+.walk-go { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: var(--s2); padding-block: var(--s3); background: var(--bg); }
+.walk-go .primary { flex: 1 1 auto; }
+.ask .hints { border-bottom: 0; }
+
+.walk-basis { padding-top: var(--s3); border-top: 1px solid var(--line); font-size: 0.875rem; }
+.walk-basis summary { font-weight: 600; cursor: pointer; }
+.walk-basis dl { display: grid; gap: var(--s3); margin: var(--s3) 0 0; }
+.walk-basis dt { color: var(--muted); }
+.walk-basis dd { margin: 0; white-space: pre-wrap; }
+
+.walk-side { overflow: clip; display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--canvas); }
+
+/* Every line of the outline, as a list to jump around in. The select does the same where there is no room. */
+.walk-lines { position: relative; display: none; list-style: none; padding: var(--s3); overflow-y: auto; }
+.walk-lines button {
+  display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; align-items: baseline; gap: var(--s2); width: 100%; min-height: 2.25rem;
+  padding: var(--s2) var(--s3); padding-left: calc(var(--s3) + var(--depth) * 1.5rem);
+  border: 0; border-radius: var(--radius); background: none; text-align: start; cursor: pointer;
+}
+.walk-lines button:hover { background: var(--panel); }
+.walk-lines button[aria-current] { background: var(--accent-tint); font-weight: 600; }
+.walk-lines button:focus-visible { outline-offset: -2px; }
+.walk-lines [data-task] > button { font-weight: 600; }
+.walk-lines [data-task]:not(:first-child) { margin-top: var(--s2); }
+.walk-lines .number { color: var(--muted); font-variant-numeric: tabular-nums; }
+.walk-lines .state { display: inline-flex; align-items: center; gap: var(--s1); color: var(--muted); font-size: var(--small); font-weight: 500; }
+.walk-lines .state.is-flagged { color: var(--review); }
+.walk-lines .icon { align-self: center; }
+
+@media (pointer: coarse) { .walk-where select { min-height: 2.75rem; } }
+
+@media (min-width: 68rem) {
+  .walk { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(21rem, 28vw, 25rem); height: calc(100dvh - var(--bar)); }
+  .walk > .page-head { padding-bottom: var(--s4); }
+  .walk-progress { align-self: end; padding: var(--s4) var(--s5); }
+  .ask { grid-area: 2 / 2; overflow-y: auto; scroll-padding-block: 1rem 5.5rem; scrollbar-width: thin; border-left: 1px solid var(--line); padding-bottom: 0; }
+  .ask > :last-child:not(.walk-go) { padding-bottom: var(--s5); }
+  .walk-side { grid-area: 2 / 1; min-height: 0; }
+  .walk-side > .hierarchy { flex: 1; min-height: 0; }
+  .walk-lines { display: block; scrollbar-width: thin; }
+  .walk:not(:has(.walk-side)) > .ask { grid-area: 2 / 1; border-left: 0; }
+}

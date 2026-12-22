@@ -33,8 +33,11 @@ export function newItem(kind: Kind, values: Record<string, string> = {}, parent?
   return { id: `${kind}_${crypto.randomUUID().slice(0, 8)}`, kind, ...(parent && { parent }), values, links: [] }
 }
 
+/** What a project is called until someone names it. */
+export const UNTITLED = 'Untitled training'
+
 export function blankProject(packId: string): Project {
-  return { version: 1, packId, name: 'Untitled training', items: SINGLE.map((kind) => newItem(kind)) }
+  return { version: 1, packId, name: UNTITLED, items: SINGLE.map((kind) => newItem(kind)) }
 }
 
 // Reading
@@ -85,6 +88,20 @@ export function outline(p: Project, parent?: string, depth = 0, prefix = ''): Ou
     const number = mark(i, depth)
     const path = prefix + number
     return [{ item, depth, number, path }, ...outline(p, item.id, depth + 1, `${path}.`)]
+  })
+}
+
+/** Pasted text as outline lines: how far in each one sits, and its text without a number or bullet. */
+export function pastedLines(text: string): { depth: number; text: string }[] {
+  const indents: number[] = []
+  return text.split(/\r?\n/).flatMap((row) => {
+    // Word puts a tab after its markers. "o" and "1.1" need it, since they also start ordinary text.
+    const bare = row.trim().replace(/^(?:(?:[-*•◦▪§·–]|\(?(?:\d{1,3}|[a-z]|[ivx]{1,5})[.)])(?:\s+|$)|(?:o|\d{1,3}(?:\.\d{1,3})+\.?)\t\s*)/i, '')
+    if (!bare) return []
+    const indent = row.match(/^\s*/)![0].replaceAll('\t', '    ').length
+    while (indents.length && indents.at(-1)! >= indent) indents.pop()
+    indents.push(indent)
+    return [{ depth: indents.length - 1, text: bare }]
   })
 }
 

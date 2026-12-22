@@ -1,6 +1,7 @@
 // An invented project for demos and tests. It uses nobody's coursework.
+import { markLooked } from './progress'
 import { decide, members, setNeedsFirst } from './hierarchy'
-import { addItem, addKsa, blankProject, link, newItem, setValue, single, type Entering, type KsaType, type Project } from './model'
+import { addItem, addKsa, blankProject, link, newItem, outline, setValue, single, type Entering, type KsaType, type Project } from './model'
 
 type Line = [text: string, options?: { decision?: boolean; ksas?: [KsaType, string][]; lines?: Line[] }]
 
@@ -102,5 +103,7 @@ export function sampleProject(packId: string): Project {
   for (const [first, then] of FIRST) p = setNeedsFirst(p, named(then), named(first), true)
   for (const { id, values: { text = '' } } of members(p)) p = decide(p, id, DECISIONS[text] ?? 'no', Object.keys(LEARNERS))
   p = setValue(p, named('tool and supply names'), 'enteringNote', 'They know scissors and watering cans. Teach trowel, potting mix and drainage.')
+  for (const { item } of outline(p)) p = markLooked(p, 'ksas', item)
+  for (const item of members(p)) p = markLooked(p, 'relationships', item)
   return p
 }

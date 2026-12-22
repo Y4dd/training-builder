@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { direct, enteringOf, members, nameOf, needs } from './hierarchy'
 import { layout } from './layout'
 import { find, type Project } from './model'
@@ -6,38 +6,57 @@ import type { LineLabels } from './pack'
 import './hierarchy.css'
 
 /** The drawing, with the same facts as a nested list for screen readers. */
-export function HierarchyDrawing({ project, line, current, onPick }: {
+export function HierarchyDrawing({ project, line, current, flagged, onPick }: {
   project: Project
   line?: LineLabels | undefined
   current?: string | undefined
+  flagged?: Set<string>
   onPick?: (id: string) => void
 }) {
   const scroller = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState<boolean>() // undefined until the button is first used, which then stays
   const drawing = useMemo(() => layout(project, line), [project, line])
   const before = useMemo(() => direct(needs(project)), [project])
   const { width, height, boxes, frame } = drawing
 
-  const here = boxes.find((b) => b.id === current)
-  const middle = here && (here.x + here.width / 2) / width
+  const here = boxes.find((b) => b.id === current) ?? boxes.find((b) => b.task)
+  const across = here && (here.x + here.width / 2) / width
+  const down = here && (here.y + here.height / 2) / height
   useEffect(() => {
     const el = scroller.current!
-    if (middle !== undefined) el.scrollLeft = middle * el.scrollWidth - el.clientWidth / 2
-  }, [middle])
+    if (across === undefined || down === undefined) return
+    el.scrollLeft = across * el.scrollWidth - el.clientWidth / 2
+    el.scrollTop = down * el.scrollHeight - el.clientHeight / 2
+  }, [across, down, fit])
+
+  // A keyboard stop only when there is something to scroll.
+  const [scrolls, setScrolls] = useState(false)
+  useEffect(() => {
+    if (!window.ResizeObserver) return
+    const el = scroller.current!
+    const watch = new ResizeObserver(() => setScrolls(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1))
+    watch.observe(el)
+    watch.observe(el.firstElementChild!)
+    return () => watch.disconnect()
+  }, [])
 
   const taught = boxes.some((b) => b.entering !== 'yes')
   return (
-    <div className="hierarchy">
-      <div className="hierarchy-scroll" ref={scroller} role="region" aria-label="Drawing" tabIndex={0}>
+    <div className={fit ? 'hierarchy is-fit' : 'hierarchy'}>
+      {(scrolls || fit !== undefined) && (
+        <button type="button" className="button hierarchy-fit no-print" onClick={() => setFit(!fit)}>{fit ? 'Actual size' : 'Show it all'}</button>
+      )}
+      <div className="hierarchy-scroll" ref={scroller} {...(scrolls && { role: 'region', 'aria-label': 'Drawing', tabIndex: 0 })}>
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          style={{ maxWidth: width, minWidth: width * 0.8 }}
+          style={{ width: '100%', maxWidth: width, minWidth: fit ? 0 : width * 0.87 }} // so labels never go under 12px
           aria-hidden="true"
           className={onPick && 'hierarchy-pick'}
         >
           {frame && (
             <>
               <rect className="hierarchy-frame" {...frame} rx={6} />
-              <text x={width / 2} y={21} textAnchor="middle" className="hierarchy-label">All tasks</text>
+              <text x={width / 2} y={21} textAnchor="middle">All tasks</text>
             </>
           )}
           {drawing.line !== null && (
@@ -56,9 +75,13 @@ export function HierarchyDrawing({ project, line, current, onPick }: {
           {boxes.map((b) => (
             <g
               key={b.id}
-              className={`hierarchy-box${b.task ? ' is-task' : ''}${b.id === current ? ' is-current' : ''}`}
+              className={`hierarchy-box${b.task ? ' is-task' : ''}${flagged?.has(b.id) ? ' is-flagged' : ''}${b.id === current ? ' is-current' : ''}`}
               data-entering={line ? b.entering : undefined}
-              onClick={onPick && (() => onPick(b.id))}
+              onClick={onPick && (() => {
+                // Too small to read, it is only a map, so picking a box goes to it.
+                if (fit && scroller.current!.querySelector('svg')!.clientWidth < width * 0.6) setFit(false)
+                onPick(b.id)
+              })}
             >
               <rect x={b.x} y={b.y} width={b.width} height={b.height} rx={4} />
               <text textAnchor="middle" x={b.x + b.width / 2} y={b.y + b.height / 2 - (b.lines.length - 1) * 8.5 + 5}>

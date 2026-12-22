@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
+import { Icon } from './Icon'
 import {
-  addItem, childrenOf, moveItem, newItem, outline, removeItem, setKind, setValue,
+  addItem, childrenOf, moveItem, newItem, outline, pastedLines, removeItem, setKind, setValue,
   type Item, type Kind, type Move, type OutlineLine, type Project,
 } from './model'
+import type { Update } from './useProject'
 import './outline.css'
 
 const NAMES: Partial<Record<Kind, string>> = { task: 'Task', step: 'Step', decision: 'Decision' }
@@ -18,6 +20,8 @@ const MOVES: { move: Move; label: (path: string) => string; icon: string }[] = [
 const ADD_INSIDE = 'M3 2v6.5h3M11 5.5v6M8 8.5h6'
 const REMOVE = 'M3 4.5h10M6.5 4.5v-2h3v2M4.5 4.5l.5 9h6l.5-9'
 
+const STUCK = 'It can’t move further that way.'
+
 const textBox = (id: string) => document.getElementById(`outline-${id}`) as HTMLTextAreaElement | null
 
 function focusText(id: string, start = Infinity, end = start) {
@@ -30,9 +34,13 @@ function focusText(id: string, start = Infinity, end = start) {
 /** Focuses the row, not its text, so a touch keyboard doesn't open over the outline and the Undo offer. */
 const focusRow = (id: string) => textBox(id)?.closest('li')?.focus()
 
-export function OutlineEditor({ project, update }: { project: Project; update: (fn: (p: Project) => Project) => void }) {
+export function OutlineEditor({ project, update }: { project: Project; update: Update }) {
   const lines = outline(project)
   const addTask = useRef<HTMLButtonElement>(null)
+  const [said, setSaid] = useState('')
+  // Only the row in use has its buttons: with all of them, every line costs seven stops of the Tab key.
+  const [focused, setFocused] = useState('')
+  const [hovered, setHovered] = useState('')
 
   // Moving a row in the DOM can drop its focus and caret, so each change says where they go once it is drawn.
   const afterDraw = useRef<(() => void) | null>(null)
@@ -40,9 +48,9 @@ export function OutlineEditor({ project, update }: { project: Project; update: (
     afterDraw.current?.()
     afterDraw.current = null
   })
-  const change = (fn: (p: Project) => Project, then: () => void) => {
+  const change = (fn: (p: Project) => Project, then: () => void, undo?: string) => {
     afterDraw.current = then
-    update(fn)
+    update(fn, undo ? { undo } : undefined)
   }
 
   const add = (parent?: string, after?: string) => {
@@ -51,6 +59,43 @@ export function OutlineEditor({ project, update }: { project: Project; update: (
   }
 
   const canMove = (id: string, move: Move) => moveItem(project, id, move) !== project
+  const shift = (id: string, move: Move, then: () => void) => {
+    if (!canMove(id, move)) return setSaid((was) => (was === STUCK ? `${STUCK}\u00a0` : STUCK)) // changed, or it isn't read out again
+    change((p) => moveItem(p, id, move), then)
+    setSaid(`Moved to ${outline(moveItem(project, id, move)).find((l) => l.item.id === id)!.path}.`)
+  }
+
+  /** A pasted list becomes lines: the first goes into this one, and the rest follow it. */
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>, item: Item) => {
+    const [first, ...rest] = pastedLines(e.clipboardData.getData('text/plain'))
+    if (!first || !rest.length) return
+    e.preventDefault()
+    const { value, selectionStart, selectionEnd } = e.currentTarget
+    const added: Item[] = []
+    const latest = [item.id] // the last line at each depth, which the next one goes after or inside
+    for (const { depth, text } of rest) {
+      const parent = depth ? latest[depth - 1] : item.parent
+      added.push(newItem(parent ? 'step' : 'task', { text }, parent))
+      latest.splice(depth, Infinity, added.at(-1)!.id)
+    }
+    const last = added.at(-1)!
+    const caret = last.values.text!.length
+    last.values.text += value.slice(selectionEnd) // what followed the caret still follows it
+    change(
+      (p) => {
+        let next = setValue(p, item.id, 'text', value.slice(0, selectionStart) + first.text)
+        let after = item.id
+        for (const one of added) {
+          const beside = one.parent === item.parent
+          next = addItem(next, one, beside ? after : undefined)
+          if (beside) after = one.id
+        }
+        return next
+      },
+      () => focusText(last.id, caret),
+      `Pasted ${added.length + 1} lines`,
+    )
+  }
 
   const remove = (at: number, focus: (id: string) => void) => {
     const next = lines[at - 1] ?? lines.slice(at + 1).find((l) => l.depth === 0)
@@ -63,9 +108,13 @@ export function OutlineEditor({ project, update }: { project: Project; update: (
     const move = e.altKey && !e.ctrlKey && !e.metaKey ? MOVE_KEYS[e.key] : undefined
     if (move) {
       e.preventDefault() // even when nothing moves: Alt+Left is the browser's Back
-      if (canMove(item.id, move)) {
-        change((p) => moveItem(p, item.id, move), () => focusText(item.id, selectionStart, selectionEnd))
-      }
+      shift(item.id, move, () => focusText(item.id, selectionStart, selectionEnd))
+    } else if (e.key === 'ArrowDown' && selectionStart === value.length && lines[at + 1]) {
+      e.preventDefault()
+      focusText(lines[at + 1]!.item.id)
+    } else if (e.key === 'ArrowUp' && selectionEnd === 0 && lines[at - 1]) {
+      e.preventDefault()
+      focusText(lines[at - 1]!.item.id, 0)
     } else if (e.key === 'Enter') {
       e.preventDefault()
       add(item.parent, item.id)
@@ -78,7 +127,7 @@ export function OutlineEditor({ project, update }: { project: Project; update: (
 
   const onMoveClick = (e: MouseEvent<HTMLButtonElement>, id: string, move: Move) => {
     const button = e.currentTarget
-    change((p) => moveItem(p, id, move), () => (button.disabled ? focusRow(id) : button.focus()))
+    shift(id, move, () => (button.disabled ? focusRow(id) : button.focus()))
   }
 
   const placeholder = ({ item }: OutlineLine) => {
@@ -94,15 +143,24 @@ export function OutlineEditor({ project, update }: { project: Project; update: (
       ) : (
         <p className="outline-help muted small">
           <kbd>Enter</kbd> adds a line. <kbd>Alt</kbd> (Option on a Mac) with the arrow keys moves, nests or un-nests it.{' '}
-          <kbd>Backspace</kbd> removes an empty one.
+          <kbd>Backspace</kbd> removes an empty one. A pasted list becomes one line each.
         </p>
       )}
       <ul className="outline-list">
         {lines.map((line, at) => {
           const { item, depth, number, path } = line
           const text = item.values.text ?? ''
+          const active = item.id === focused || item.id === hovered
           return (
-            <li key={item.id} tabIndex={-1} data-kind={item.kind} style={{ '--depth': depth } as CSSProperties}>
+            <li
+              key={item.id}
+              tabIndex={-1}
+              data-kind={item.kind}
+              onFocus={() => setFocused(item.id)}
+              onPointerEnter={() => setHovered(item.id)}
+              onPointerLeave={() => setHovered('')}
+              style={{ '--depth': depth } as CSSProperties}
+            >
               <span className="outline-number" aria-hidden="true">{number}.</span>
               <div className="outline-text" data-text={text}>
                 <textarea
@@ -112,6 +170,7 @@ export function OutlineEditor({ project, update }: { project: Project; update: (
                   placeholder={placeholder(line)}
                   value={text}
                   onKeyDown={(e) => onKeyDown(e, item, at)}
+                  onPaste={(e) => onPaste(e, item)}
                   onChange={(e) => {
                     const { value, selectionStart, selectionEnd } = e.target
                     const set = (p: Project) => setValue(p, item.id, 'text', value.replaceAll('\n', ' '))
@@ -121,8 +180,12 @@ export function OutlineEditor({ project, update }: { project: Project; update: (
                   }}
                 />
               </div>
-              <div className="outline-tools">
-                {item.kind !== 'task' && (
+              <div
+                className="outline-tools"
+                data-hover-only={(focused !== item.id && item.kind !== 'decision') || undefined}
+                {...(active && { role: 'toolbar', 'aria-label': `Change ${path}`, onKeyDown: alongToolbar })}
+              >
+                {(active || item.kind === 'decision') && item.kind !== 'task' && (
                   <select
                     className="outline-kind"
                     aria-label={`Type of line ${path}`}
@@ -136,19 +199,27 @@ export function OutlineEditor({ project, update }: { project: Project; update: (
                     <option value="decision">Decision</option>
                   </select>
                 )}
-                <div className="outline-actions">
-                  {MOVES.map(({ move, label, icon }) => (
+                {active && (
+                  <div className="outline-actions">
+                    {MOVES.map(({ move, label, icon }) => (
+                      <Action
+                        key={move}
+                        label={label(path)}
+                        icon={icon}
+                        disabled={!canMove(item.id, move)}
+                        first={item.kind === 'task' && move === MOVES.find((m) => canMove(item.id, m.move))?.move}
+                        onClick={(e) => onMoveClick(e, item.id, move)}
+                      />
+                    ))}
                     <Action
-                      key={move}
-                      label={label(path)}
-                      icon={icon}
-                      disabled={!canMove(item.id, move)}
-                      onClick={(e) => onMoveClick(e, item.id, move)}
+                      label={`Add a step inside ${path}`}
+                      icon={ADD_INSIDE}
+                      first={item.kind === 'task' && !MOVES.some((m) => canMove(item.id, m.move))}
+                      onClick={() => add(item.id)}
                     />
-                  ))}
-                  <Action label={`Add a step inside ${path}`} icon={ADD_INSIDE} onClick={() => add(item.id)} />
-                  <Action label={`Remove ${path}`} icon={REMOVE} danger onClick={() => remove(at, focusRow)} />
-                </div>
+                    <Action label={`Remove ${path}`} icon={REMOVE} danger onClick={() => remove(at, focusRow)} />
+                  </div>
+                )}
               </div>
               {item.kind === 'decision' && !childrenOf(project, item.id).length && (
                 <p className="outline-prompt muted small">
@@ -162,9 +233,19 @@ export function OutlineEditor({ project, update }: { project: Project; update: (
           )
         })}
       </ul>
-      <button type="button" ref={addTask} className="button" onClick={() => add()}>Add a task</button>
+      <p className="visually-hidden" role="status">{said}</p>
+      <button type="button" ref={addTask} className={lines.length ? 'button' : 'primary'} onClick={() => add()}>Add a task</button>
     </div>
   )
+}
+
+/** One Tab stop for the row's buttons, with the arrow keys between them. */
+function alongToolbar(e: KeyboardEvent<HTMLDivElement>) {
+  const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+  if (!step || e.altKey) return
+  const tools = [...e.currentTarget.querySelectorAll<HTMLElement>('select, button:not(:disabled)')]
+  tools[tools.indexOf(document.activeElement as HTMLElement) + step]?.focus()
+  e.preventDefault()
 }
 
 function Action(props: {
@@ -172,6 +253,7 @@ function Action(props: {
   icon: string
   disabled?: boolean
   danger?: boolean
+  first?: boolean
   onClick: (e: MouseEvent<HTMLButtonElement>) => void
 }) {
   return (
@@ -180,12 +262,11 @@ function Action(props: {
       className={props.danger ? 'quiet danger' : 'quiet'}
       aria-label={props.label}
       title={props.label}
+      tabIndex={props.first ? 0 : -1}
       disabled={props.disabled}
       onClick={props.onClick}
     >
-      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-        <path d={props.icon} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <Icon d={props.icon} />
     </button>
   )
 }
