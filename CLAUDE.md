@@ -25,7 +25,7 @@ Follow this for every new screen and every visual change to an existing one, wit
 2. **Mock it up before any code.** One self-contained HTML file in `.impeccable/mocks/` (gitignored, because it holds the instructor's wording), with the current screen to compare. Use the longest real wording from the private pack, never short sample text, and show the same three states in light and dark.
 3. **The user approves the mockup by eye.** Say what it takes away. Build nothing until they say yes.
 4. **Build to the mockup** with the tokens in `src/styles.css` and the rules in `DESIGN.md`. One layout at a time: form, outline or list, one entry at a time, finished page.
-5. **Compare screenshots with the mockup**: the three states, light and dark, 1440, 1280, 900 and 390 wide. Look at every other screen that shares the code. Then use it with the mouse and the keyboard.
+5. **Compare screenshots with the mockup**: the three states, light and dark, 1440, 1280, 900 and 390 wide. Check that nothing breaks at 320. Look at every other screen that shares the code. Then use it with the mouse and the keyboard.
 6. **Critique and audit last**, only to catch what broke. A score is not the goal. A fix that adds an element removes another or says why it can't.
 7. **Update `DESIGN.md`**, its `.impeccable/design.json` and the decisions below in the same commit.
 
@@ -35,14 +35,14 @@ The rules that keep it clean:
 - Bold is for titles, tasks, field labels, buttons and the current item.
 - Titles start at the same place on every screen, and buttons don't move when the content changes.
 - A color always means one thing, and a letter, icon or word says it too.
-- Help stays folded until it is asked for, wherever the work is one entry at a time.
+- Guidance stays folded until it is asked for, wherever the work is one entry at a time. A field's own short hint still shows between its label and the field.
 
 ## How it fits together
 - `src/model.ts`: the project and every change to it, as pure functions, plus `parseProject`, which checks files.
 - `src/pack.ts`: the types for a course pack. `packs/*/…json` holds the steps, sections, fields, hints and finished-page layout as data. The screens hold only K/S/A and their names, “Know”/“Know how to”, and “Decision”; every other word from a course goes in its pack. Nothing validates a pack yet, so a typo in one shows up as a broken screen.
 - `src/packs.ts`: loads packs, private first. Packs share step, section and field ids, so a project opens in any of them.
 - `src/App.tsx`: the shell. `SectionBody` maps a section's `type` to its screen: `form`, `outline`, `ksas`, `ksaList`, `relationships`, `prerequisites`, `objectives`.
-- `src/OutlineEditor.tsx`, `src/Ksas.tsx`, `src/HierarchySteps.tsx`, `src/ObjectiveSteps.tsx`, `src/StepDocument.tsx`: the screens. `ReviewNote`, `Field` and `KsaType` are shared. `src/Walker.tsx` is the frame for every section gone through one entry at a time: a map of all entries, with the question docked at its right. `EntryList` is that map as a list.
+- `src/OutlineEditor.tsx`, `src/Ksas.tsx`, `src/HierarchySteps.tsx`, `src/ObjectiveSteps.tsx`, `src/StepDocument.tsx`: the screens. `ReviewNote`, `Field` and `KsaType` are shared. `src/Walker.tsx` is the frame for every section gone through one entry at a time: a map of all entries, with the question docked at its right. Where answers are written at length (objectives), the sides swap: the list at the left, the writing in the wide side. `EntryList` is that map as a list.
 - `src/progress.ts`: how far along each section is, computed from the answers.
 - `src/hierarchy.ts`: what must be learned before what, and the prerequisite decisions. `src/layout.ts` places the boxes and arrows, `src/HierarchyDrawing.tsx` draws them.
 - `src/objectives.ts`: which tasks and KSAs need an objective, reading and writing them, and what is blank in one.
