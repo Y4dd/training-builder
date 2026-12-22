@@ -1,6 +1,7 @@
 // An invented project for demos and tests. It uses nobody's coursework.
 import { markLooked } from './progress'
 import { decide, members, setNeedsFirst } from './hierarchy'
+import { setTraining, setWithin, writeObjective } from './objectives'
 import { addItem, addKsa, blankProject, link, newItem, outline, setValue, single, type Entering, type KsaType, type Project } from './model'
 
 type Line = [text: string, options?: { decision?: boolean; ksas?: [KsaType, string][]; lines?: Line[] }]
@@ -76,6 +77,40 @@ const DECISIONS: Record<string, Entering> = {
   centimeters: 'yes', 'read a tape measure': 'yes', 'use scissors safely': 'yes', 'estimate fullness': 'yes', 'tool and supply names': 'partly',
 }
 
+/** The situation, what they have, speed, what is correct, what is good, and the whole sentence. */
+type Answers = [environment: string, materials: string, speed: string, accuracy: string, quality: string, text: string]
+
+const WHOLE: Answers = [
+  'At home, when roots show at the drainage hole or circle the surface', 'A larger pot, fresh potting mix, a trowel and a watering can', 'N/A',
+  'The new pot is about 5 cm wider and the plant sits 2 cm below the rim', 'The plant stands upright and no roots show',
+  'Given a plant whose roots show at the drainage hole, and a larger pot, potting mix and tools, repot the plant. It should stand upright 2 cm below the rim of a pot about 5 cm wider, with no roots showing.',
+]
+
+const TASK_OBJECTIVES: Record<string, Answers> = {
+  'Gather supplies': ['At home, with a plant that has outgrown its pot', 'A tape measure and whatever is in the house', 'N/A', 'Everything on the supply list is on the table, and the pot has a drainage hole', 'N/A',
+    'Given a plant that has outgrown its pot, gather the supplies. Everything on the supply list must be on the table, including a pot about 5 cm wider with a drainage hole.'],
+  'Remove the plant': ['A plant that may be stuck in its pot', 'A trowel and a covered table', 'N/A', 'The root ball comes out whole', 'No stems are broken',
+    'Given a potted plant, a trowel and a covered table, remove the plant so that the root ball comes out whole and no stems break.'],
+  'Check the roots': ['A plant out of its pot, in good light', 'Clean scissors', 'N/A', 'All brown, soft roots are gone and the firm ones are left', 'Circling roots hang loose',
+    'Given a plant out of its pot and clean scissors, check the roots until every brown, soft root is trimmed and the circling ones hang loose.'],
+  'Repot the plant': ['A plant with its roots checked', 'The new pot, potting mix and a trowel', 'N/A', 'The base of the plant sits 2 cm below the rim', 'The plant stands without help',
+    'Given a plant with its roots checked, a new pot and potting mix, repot the plant so that its base sits 2 cm below the rim and it stands without help.'],
+  'Water the plant': ['Right after repotting', 'A watering can and a saucer', 'Before the soil dries, within 10 minutes', 'Water runs from the drainage hole and the saucer is emptied', 'No soil washes over the rim',
+    'Given a newly repotted plant and a watering can, water the plant within 10 minutes, until water runs from the hole. Empty the saucer, and wash no soil over the rim.'],
+}
+
+/** The action a KSA becomes, its answers, and the task it is taught within, unless it is taught by itself. */
+const KSA_OBJECTIVES: Record<string, [performance: string, answers: Answers, within?: string]> = {
+  'tool and supply names': ['Name each tool and supply (point to it)', ['N/A', 'A table with every supply on it', 'N/A', 'Every one is named correctly', 'N/A',
+    'Given a table with every supply on it, name each one (point to it) correctly.'], 'Gather supplies'],
+  'judge resistance by feel': ['Judge resistance (say “loose” or “stuck”)', ['Before pulling on a plant', 'A potted plant, and no tools', 'N/A', 'The answer matches whether the plant slides out', 'N/A',
+    'Given a potted plant and no tools, judge its resistance (say “loose” or “stuck”) so that the answer matches whether it slides out.'], 'Remove the plant'],
+  'signs of root rot': ['Recognize root rot (point to the bad roots)', ['In good light', 'Healthy and rotten roots side by side', 'N/A', 'Every rotten root is found, and no healthy one is picked', 'N/A',
+    'Given healthy and rotten roots side by side in good light, recognize root rot (point to the bad roots) without missing one or picking a healthy one.']],
+  'parts of a plant': ['Name the parts of a plant (label a drawing)', ['N/A', 'A drawing without labels', 'N/A', 'Root ball, stem and base are labeled correctly', 'N/A',
+    'Given a drawing without labels, name the parts of a plant (label the drawing), with the root ball, stem and base all correct.'], 'Check the roots'],
+}
+
 export function sampleProject(packId: string): Project {
   let p: Project = { ...blankProject(packId), name: 'Sample: repot a houseplant' }
   const performance = single(p, 'performance')!.id
@@ -103,6 +138,19 @@ export function sampleProject(packId: string): Project {
   for (const [first, then] of FIRST) p = setNeedsFirst(p, named(then), named(first), true)
   for (const { id, values: { text = '' } } of members(p)) p = decide(p, id, DECISIONS[text] ?? 'no', Object.keys(LEARNERS))
   p = setValue(p, named('tool and supply names'), 'enteringNote', 'They know scissors and watering cans. Teach trowel, potting mix and drainage.')
+
+  const FIELDS = ['environment', 'materials', 'speed', 'accuracy', 'quality', 'text']
+  const overall = single(p, 'overall')!.id
+  WHOLE.forEach((answer, n) => { p = setValue(p, overall, FIELDS[n]!, answer) })
+  p = link(p, overall, 'performance', performance, 'text')
+  const write = (id: string, answers: Answers) => answers.forEach((answer, n) => { p = writeObjective(p, id, FIELDS[n]!, answer) })
+  for (const [task, answers] of Object.entries(TASK_OBJECTIVES)) write(named(task), answers)
+  for (const [ksa, [action, answers, within]] of Object.entries(KSA_OBJECTIVES)) {
+    p = writeObjective(p, named(ksa), 'performance', action)
+    write(named(ksa), answers)
+    p = setTraining(p, named(ksa), within ? 'within' : 'own')
+    if (within) p = setWithin(p, named(ksa), named(within), true)
+  }
   for (const { item } of outline(p)) p = markLooked(p, 'ksas', item)
   for (const item of members(p)) p = markLooked(p, 'relationships', item)
   return p

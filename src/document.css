@@ -24,6 +24,8 @@ html:has(.doc-bar) { scroll-padding-top: calc(var(--bar) + 5rem); }
 .doc-contents { align-self: start; font-size: var(--small); }
 .doc-contents h3 { font-size: inherit; }
 .doc-contents ol { padding-left: 1.75em; }
+/* Tasks and KSAs are numbered apart on the page, so one run of numbers here would not match. */
+.doc-contents [data-plain] { padding: 0; list-style: none; }
 .doc-contents li::marker { color: var(--muted); }
 .doc-contents .quiet { width: 100%; justify-content: flex-start; color: var(--ink); font-weight: 400; text-align: start; }
 
@@ -31,6 +33,16 @@ html:has(.doc-bar) { scroll-padding-top: calc(var(--bar) + 5rem); }
 .doc-field { margin: 0 0 1.25em; }
 .doc-field dt, .doc-decision { font-size: 0.875em; font-weight: 600; }
 .doc-field dd { margin: 0; white-space: pre-wrap; }
+
+/* An objective: what it is made of, then the sentence they add up to. */
+.doc-objective { padding-top: 1.25em; margin-top: 1.5em; border-top: 1px solid var(--line); }
+.doc-heading + .doc-objective { margin-top: 0; }
+.doc-objective h4 { margin: 0; color: var(--muted); font-size: 0.875em; font-weight: 600; }
+.doc-for { margin-bottom: 1em; font-size: 1.125em; font-weight: 600; line-height: 1.4; }
+.doc-group { margin-bottom: 1.25em; }
+.doc-group > p { margin-bottom: 0.5em; font-size: 0.875em; font-weight: 600; }
+.doc-group .doc-field { margin: 0 0 0.5em; padding-left: 1em; }
+.doc-group .doc-field dt { font-weight: 500; color: var(--muted); }
 
 .doc-page .doc-outline, .doc-body > .doc-unwritten { margin-block: 1.75em; }
 .doc-outline, .doc-outline ol { padding-left: 1.75em; }
@@ -59,7 +71,7 @@ html:has(.doc-bar) { scroll-padding-top: calc(var(--bar) + 5rem); }
   .doc-layout:has(.doc-contents) { grid-template-columns: minmax(0, 50rem) minmax(11rem, 14rem); }
   .doc-contents { position: sticky; top: calc(var(--bar) + 5rem); max-height: calc(100dvh - 10rem); overflow-y: auto; }
 }
-@container (max-width: 65.99rem) { .doc-contents { order: -1; } }
+@container (max-width: 65.99rem) { .doc-contents { order: -1; max-height: 16rem; overflow-y: auto; } .doc-contents [data-plain] { columns: 15rem; } }
 
 @media (max-width: 40rem) {
   .doc-bar { position: static; padding-inline: var(--s4); }
@@ -86,7 +98,7 @@ html:has(.doc-bar) { scroll-padding-top: calc(var(--bar) + 5rem); }
   .doc-task summary::after { display: none; }
   .doc-unwritten { display: block; height: 1.6em; border-bottom: 1px solid #000; }
 
-  .doc-title, .doc-heading, .doc-field dt, .doc-task summary { break-after: avoid; }
+  .doc-title, .doc-heading, .doc-objective h4, .doc-for, .doc-group > p, .doc-field dt, .doc-task summary { break-after: avoid; }
   .doc-ksas, .doc-outline ol { break-before: avoid; }
   .doc-outline p, .doc-outline summary, .doc-ksas li { break-inside: avoid; }
 }

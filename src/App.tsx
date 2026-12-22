@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import { Field, Groups, Source } from './Field'
 import { Icon, ICONS } from './Icon'
 import { KsaDeriver, KsaList } from './Ksas'
 import { Prerequisites, Relationships } from './HierarchySteps'
-import { blankProject, describe, ksas, link, markReviewed, parseProject, reviews, setValue, single, type Item, type Project, type Review } from './model'
+import { blankProject, childrenOf, describe, ksas, link, markReviewed, OBJECTIVE, parseProject, reviews, setValue, single, type Item, type Project, type Review } from './model'
+import { Objectives } from './ObjectiveSteps'
 import { OutlineEditor } from './OutlineEditor'
 import { hintsFor, settles, valueOf, type FieldDef, type Hint, type Pack, type Section, type StepDef } from './pack'
 import { packFor, packs } from './packs'
@@ -39,7 +41,9 @@ function ownerOf(pages: Page[], part: Written): Page | undefined {
   return pages.find(({ section: s }) =>
     part.type === 'field'
       ? s?.type === 'form' && s.kind === part.kind && s.fields.some((f) => f.id === part.field)
-      : s?.type === (part.type === 'hierarchy' ? 'prerequisites' : part.type),
+      : part.type === 'objectives'
+        ? s?.id === part.section && s.type === 'objectives'
+        : s?.type === (part.type === 'hierarchy' ? 'prerequisites' : part.type),
   )
 }
 
@@ -48,7 +52,8 @@ function placeOf(pages: Page[], r: Review): { page: Page; id: string } | undefin
   const page = pages.find((p) => p.section && settles(p.section, r))
   if (!page) return undefined
   const type = page.section!.type
-  return { page, id: type === 'form' ? r.link.field : type === 'ksas' ? r.link.to : r.item.id }
+  const about = r.item.links.find((l) => l.field === OBJECTIVE)?.to // an objective is shown at its task or KSA
+  return { page, id: type === 'form' ? r.link.field : type === 'ksas' ? r.link.to : about ?? r.item.id }
 }
 
 function onHash(changed: () => void) {
@@ -272,10 +277,10 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
   const shown = useRef(href)
   const target = useRef<{ href: string; id: string } | null>(null)
 
-  /** Opens a section at one field, line or box. */
-  const openAt = (page: Page, id: string) => {
+  /** Opens a section at one field, line or box, or at a `field` of one. */
+  const openAt = (page: Page, id: string, field = id) => {
     memories.current[page.href] = { ...memories.current[page.href], place: { id, at: 0 } }
-    target.current = { href: page.href, id }
+    target.current = { href: page.href, id: field }
     setVisit((n) => n + 1) // the section may already be the open one
     location.hash = page.href
   }
@@ -349,7 +354,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
     </button>
   )
 
-  const walk = section && ['ksas', 'relationships', 'prerequisites'].includes(section.type)
+  const walk = section && ['ksas', 'relationships', 'prerequisites', 'objectives'].includes(section.type)
   const guidance = section && <Hints key={href} hints={hintsFor(section)} beside={section.type === 'outline' ? '96rem' : '75rem'} />
   const body = section && (
     <SectionBody
@@ -373,7 +378,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
         </summary>
         <nav aria-label="All steps">{steps}{review}</nav>
       </details>
-      <main className={walk ? 'walk' : section ? `page page-${section.type}` : 'reading'}>
+      <main className={walk ? `walk walk-${section.type}` : section ? `page page-${section.type}` : 'reading'}>
         {section ? (
           <>
             <div className="page-head">
@@ -390,9 +395,9 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
               key={step.id}
               project={project}
               step={step}
-              onEdit={(shown, id) => {
+              onEdit={(shown, id, field) => {
                 const part = written(pages, shown)
-                openAt(ownerOf(pages, part) ?? pages[0]!, id ?? (part.type === 'field' ? part.field : ''))
+                openAt(ownerOf(pages, part) ?? pages[0]!, id ?? (part.type === 'field' ? part.field : ''), field)
               }}
               onReview={(r) => {
                 const place = placeOf(pages, r)
@@ -456,6 +461,10 @@ function SectionBody({ section, project, update, pages, memory, guidance, after 
       const from = forms[0] && { href: forms[0].href, title: forms[0].step.title }
       return <Prerequisites {...walk} section={section} basis={basis} from={from} />
     }
+    case 'objectives': {
+      const type = section.of === 'ksa' && childrenOf(project).length ? 'ksas' : 'outline'
+      return <Objectives {...walk} section={section} source={pages.find((p) => p.section?.type === type)} />
+    }
   }
 }
 
@@ -482,7 +491,7 @@ function FormSection({ section, item, project, update, pages }: {
 
   return (
     <div className="form">
-      {section.fields.map((field) => {
+      <Groups fields={section.fields}>{(field) => {
         if (field.type !== 'carried') {
           const value = item.values[field.id] ?? ''
           const short = rules.notOneWord && /^\S+$/.test(value.trim()) ? rules.notOneWord : undefined
@@ -511,7 +520,7 @@ function FormSection({ section, item, project, update, pages }: {
             )}
           </div>
         )
-      })}
+      }}</Groups>
       {rules.answered && blank[0] && (
         <div className="form-progress">
           <p className="muted">{rules.answered}</p>
@@ -522,38 +531,6 @@ function FormSection({ section, item, project, update, pages }: {
       )}
     </div>
   )
-}
-
-function Field({ field, value, problem, onChange }: {
-  field: FieldDef
-  value: string
-  problem: string | undefined
-  onChange: (value: string) => void
-}) {
-  const id = `field-${field.id}`
-  const hints = hintsFor(field)
-  const about = [hints.length > 0 && `${id}-hints`, problem && `${id}-problem`].filter(Boolean).join(' ')
-  const props = { id, value, 'aria-describedby': about || undefined }
-  return (
-    <div className="field">
-      <label htmlFor={id}>{field.label}</label>
-      {hints.length > 0 && (
-        <ul id={`${id}-hints`} className="field-hints">
-          {hints.map((h) => <li key={h.text}>{h.text} <Source hint={h} /></li>)}
-        </ul>
-      )}
-      {field.type === 'longtext' ? (
-        <textarea {...props} onChange={(e) => onChange(e.target.value)} />
-      ) : (
-        <input {...props} onChange={(e) => onChange(e.target.value)} />
-      )}
-      {problem && <p id={`${id}-problem`} className="field-problem">{problem}</p>}
-    </div>
-  )
-}
-
-function Source({ hint }: { hint: Hint }) {
-  return <cite className="source">{hint.source}</cite>
 }
 
 function Hints({ hints, beside }: { hints: Hint[]; beside: string }) {

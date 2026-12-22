@@ -2,7 +2,8 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { App } from './App'
-import { addItem, blankProject, ksas, newItem, parseProject } from './model'
+import { addItem, blankProject, ksas, newItem, parseProject, removeItem } from './model'
+import { writeObjective } from './objectives'
 import { sampleProject } from './sample'
 import { KEY, save } from './storage'
 
@@ -148,12 +149,18 @@ it('sets what comes first, blocks a loop, and shows the review where it can be s
   await go(/^task analysis/i, /task outline/i)
   await user.type(main().getByDisplayValue('Remove the plant'), ' gently')
   const flagged = [...screen.getByRole('navigation', { name: 'Steps' }).querySelectorAll('.steps > li')].filter((li) => li.querySelector('.steps-review'))
-  expect(flagged.map((li) => li.querySelector('.steps-title')!.textContent)).toEqual(['Learning hierarchy', 'Starting point'])
+  expect(flagged.map((li) => li.querySelector('.steps-title')!.textContent)).toEqual(['Learning hierarchy', 'Starting point', 'Objectives'])
   await go(/learning hierarchy/i, /what comes first/i)
   await user.selectOptions(main().getByLabelText('Go to box'), 'Repot the plant (needs review)')
   await user.click(main().getByRole('button', { name: /still right/i }))
   await go(/starting point/i, /what they bring/i)
   await user.selectOptions(main().getByLabelText('Go to box'), 'Remove the plant gently (needs review)')
+  await user.click(main().getByRole('button', { name: /still right/i }))
+  await go(/^objectives/i, /each task/i)
+  await user.selectOptions(main().getByLabelText('Go to task'), 'Remove the plant gently (needs review)')
+  await user.click(main().getByRole('button', { name: /still right/i }))
+  await user.click(nav().getByRole('button', { name: /1 to review/ })) // the KSA trained within it
+  expect(main().getByRole('heading', { level: 2 }).textContent).toBe('A: Know how to judge resistance by feel')
   await user.click(main().getByRole('button', { name: /still right/i }))
   expect(screen.queryByText(/to review/)).toBeNull()
 })
@@ -178,7 +185,7 @@ it('opens the box behind a review, and comes back to where a walk was left', asy
   render(<App />)
   await go(/^task analysis/i, /task outline/i)
   await user.type(main().getByDisplayValue('Remove the plant'), ' gently')
-  await user.click(nav().getByRole('button', { name: /2 to review/ }))
+  await user.click(nav().getByRole('button', { name: /4 to review/ }))
   expect(await main().findByRole('heading', { level: 1, name: 'What comes first' })).toBeTruthy()
   expect(main().getByRole('heading', { level: 2 }).textContent).toBe('Repot the plant')
 
@@ -267,4 +274,62 @@ it('keeps progress made since a paste when the paste is undone, and returns to i
   await user.keyboard('{Control>}z{/Control}')
   expect(document.activeElement).toBe(main().getByLabelText('Task 2').closest('li'))
   expect(saved().items.find((i) => i.id === a!.id)!.values['looked:ksas']).toBe('yes')
+})
+
+it('writes a KSA objective from the KSA, and says where it is taught', async () => {
+  const user = userEvent.setup()
+  const whole = sampleProject('sample')
+  save({ ...whole, items: whole.items.filter((i) => i.kind !== 'objective') })
+  render(<App />)
+  await go(/^objectives/i, /each ksa/i)
+  expect(main().getByText('0 of 4 written')).toBeTruthy()
+  expect(main().getByText(/Teach trowel, potting mix/)).toBeTruthy() // the part that is not known yet
+  const performance = main().getByLabelText('What they will do')
+  expect(performance).toHaveProperty('value', 'Tool and supply names')
+  expect(saved().items.some((i) => i.kind === 'objective')).toBe(false)
+
+  await user.clear(performance)
+  await user.type(performance, 'Understand names')
+  expect(main().getByText(/Nobody can see this happen/)).toBeTruthy()
+  await user.type(performance, ' (point to each)')
+  expect(main().queryByText(/Nobody can see this happen/)).toBeNull()
+
+  await user.click(main().getByRole('button', { name: /^N\/A ?for How fast/ }))
+  expect(document.activeElement).toBe(main().getByLabelText('How fast'))
+  expect(main().queryByRole('button', { name: /^N\/A ?for How fast/ })).toBeNull()
+
+  await user.click(main().getByRole('radio', { name: 'Inside a task' }))
+  await user.click(main().getByRole('checkbox', { name: 'Gather supplies' }))
+  expect(main().queryByLabelText('Which part goes in which task?')).toBeNull()
+  await user.click(main().getByRole('checkbox', { name: 'Check the roots' }))
+  await user.type(main().getByLabelText('Which part goes in which task?'), 'Trowel first')
+  const [made] = saved().items.filter((i) => i.kind === 'objective')
+  expect(made!.values).toMatchObject({ performance: 'Understand names (point to each)', speed: 'N/A', train: 'within', split: 'Trowel first' })
+})
+
+it('opens a blank objective field from the finished page, and lets a stray objective go with Undo', async () => {
+  const user = userEvent.setup()
+  const p = sampleProject('sample')
+  const [gather, remove] = p.items.filter((i) => i.kind === 'task')
+  save(removeItem(writeObjective(p, remove!.id, 'accuracy', ''), gather!.id))
+  render(<App />)
+  location.hash = '#/objectives'
+  await user.click(await main().findByRole('button', { name: /^Write it: What makes it correct/ }))
+  expect(main().getByRole('heading', { level: 2 }).textContent).toBe('Remove the plant')
+  expect(document.activeElement).toBe(main().getByLabelText('What makes it correct'))
+
+  expect(main().getByText(/Everything on the supply list must be on the table/)).toBeTruthy()
+  await user.click(main().getByRole('button', { name: 'Remove this objective' }))
+  expect(main().queryByText(/Everything on the supply list must be on the table/)).toBeNull()
+  await user.click(screen.getByRole('button', { name: /^Undo/ }))
+  expect(main().getByText(/Everything on the supply list must be on the table/)).toBeTruthy()
+})
+
+it('says when there is nothing to write an objective for', async () => {
+  const p = sampleProject('sample')
+  save({ ...p, items: p.items.map((i) => (i.kind === 'ksa' ? { ...i, values: { ...i.values, entering: 'yes' } } : i)) })
+  render(<App />)
+  await go(/^objectives/i, /each ksa/i)
+  expect(main().getByText(/there is nothing to write here/)).toBeTruthy()
+  expect(main().getByRole('link', { name: 'Next: finished page' })).toBeTruthy()
 })

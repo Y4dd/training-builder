@@ -22,10 +22,11 @@ npm run build:private  # the same with the private pack; never publish it
 - `src/model.ts`: the project and every change to it, as pure functions, plus `parseProject`, which checks files.
 - `src/pack.ts`: the types for a course pack. `packs/*/…json` holds the steps, sections, fields, hints and finished-page layout as data. The screens hold only K/S/A and their names, “Know”/“Know how to”, and “Decision”; every other word from a course goes in its pack. Nothing validates a pack yet, so a typo in one shows up as a broken screen.
 - `src/packs.ts`: loads packs, private first. Packs share step, section and field ids, so a project opens in any of them.
-- `src/App.tsx`: the shell. `SectionBody` maps a section's `type` to its screen: `form`, `outline`, `ksas`, `ksaList`, `relationships`, `prerequisites`.
-- `src/OutlineEditor.tsx`, `src/Ksas.tsx`, `src/HierarchySteps.tsx`, `src/StepDocument.tsx`: the screens. `ReviewNote` is shared. `src/Walker.tsx` is the frame for every section gone through one entry at a time: a map of all entries, with the question docked at its right.
+- `src/App.tsx`: the shell. `SectionBody` maps a section's `type` to its screen: `form`, `outline`, `ksas`, `ksaList`, `relationships`, `prerequisites`, `objectives`.
+- `src/OutlineEditor.tsx`, `src/Ksas.tsx`, `src/HierarchySteps.tsx`, `src/ObjectiveSteps.tsx`, `src/StepDocument.tsx`: the screens. `ReviewNote` and `Field` are shared. `src/Walker.tsx` is the frame for every section gone through one entry at a time: a map of all entries, with the question docked at its right. `EntryList` is that map as a list.
 - `src/progress.ts`: how far along each section is, computed from the answers.
 - `src/hierarchy.ts`: what must be learned before what, and the prerequisite decisions. `src/layout.ts` places the boxes and arrows, `src/HierarchyDrawing.tsx` draws them.
+- `src/objectives.ts`: which tasks and KSAs need an objective, reading and writing them, and what is blank in one.
 - `src/useProject.ts`, `src/storage.ts`: saving in the browser, undo, other tabs, export.
 
 **A new step** that fits the existing section types is only pack data. A new kind of section needs a type in `pack.ts`, a screen, and a case in `SectionBody` and `settles` (which reviews are answered there). A new kind of item goes in `KINDS`, and `describe` must say what dependents read from it.
@@ -36,6 +37,11 @@ npm run build:private  # the same with the private pack; never publish it
 - **The hierarchy is partly derived.** A KSA sits under each task whose lines need it; the user only adds task-to-task and KSA-to-KSA links (`needsFirst`). Links that others already imply are not drawn, and a loop is refused.
 - **A prerequisite decision sits on its item** (`values.entering`), with a link to the item itself so rewording it flags the decision. The T-Pop answers behind the decisions are linked once from the `tpop` item, so one changed answer raises one notice, not one per decision.
 - **The drawing is laid out by the app**, never by hand: prerequisites always sit below one straight line. "Partly" and undecided items stay above it. `hierarchy.test.ts` checks random hierarchies for overlaps.
+- **An objective is its own item**, linked to its task or KSA (`objectiveFor`). It is made on the first edit, not on opening. Its performance starts as the task or KSA reads, without “know”, and is never updated after that. The one for the whole performance is the single item `overall`, filled in as an ordinary form.
+- **Everything above the line needs an objective**, partly known and undecided items too. When an item becomes a prerequisite or a step, its objective is hidden, not removed. When the item is removed, the objective is shown for review until someone removes it.
+- **The app never puts the objective sentence together.** The parts are above it, and the course's two sentence formats are a hint.
+- **A KSA can be trained in several tasks**, as in the instructor's example, with a note on which part goes where. “N/A” is an answer; an empty field is a blank.
+- **Labels are the form's field names.** The directions the form keeps in brackets after them are hints, so the finished page reads cleanly.
 - **A carried field** shows text written elsewhere and is linked on the first edit beside it.
 - **A KSA exists once** and links to every line that needs it. Its text is stored without "know" or "know how to"; `ksaLabel` adds it. This squares the slides (names of 1–5 words) with the example's "A: Know how to …".
 - **The look is the category standard**, chosen by the user on 2026-12-21 over two bolder themes: light grey menu, white surfaces, Inter, one blue. Blue means the current place or the next action, amber only “needs review”, grey “already known”. One primary button per screen, and it is the next piece of work. Colors are tokens in `src/styles.css`. The brief is `.impeccable/surfaces/src-app-tsx.md`.
@@ -57,7 +63,7 @@ npm run build:private  # the same with the private pack; never publish it
 ## Phases
 1. Task analysis and KSAs, end to end. **Built.**
 2. T-Pop, prerequisites and the drawn hierarchy. **Built.** The hierarchy's hints come only from the slides; its assignment instructions are missing.
-3. Performance objectives.
+3. Performance objectives. **Built.**
 4. Performance tests.
 5. Practice and feedback, with task analyses for KSAs trained alone.
 6. Performance and goal analysis with an interactive HPS diagram. Waits on the missing instruction files and a blank HPS form.

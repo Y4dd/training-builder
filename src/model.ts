@@ -1,11 +1,11 @@
 // The project and every change to it, as pure functions. Nothing here knows about React or a course.
 
-export const KINDS = ['performance', 'task', 'step', 'decision', 'ksa', 'tpop'] as const
+export const KINDS = ['performance', 'task', 'step', 'decision', 'ksa', 'tpop', 'overall', 'objective'] as const
 export type Kind = (typeof KINDS)[number]
 export type KsaType = 'K' | 'S' | 'A'
 
 /** Kinds a project has exactly one of. */
-const SINGLE: Kind[] = ['performance', 'tpop']
+const SINGLE: Kind[] = ['performance', 'tpop', 'overall']
 
 /** `seen` is the source's text when this link was made or last reviewed. `part` names one of its values. */
 export type Link = { field: string; to: string; part?: string; seen: string }
@@ -28,6 +28,10 @@ export const NEEDS_FIRST = 'needsFirst'
 /** Whether entering students already have a task or KSA. Its link is to the item itself, as it read then. */
 export const ENTERING = 'entering'
 export type Entering = 'yes' | 'partly' | 'no'
+/** The field on an objective that holds the task or KSA it is for. The whole performance has its own kind, `overall`. */
+export const OBJECTIVE = 'objectiveFor'
+/** The field on a KSA's objective that holds the tasks it will be trained within. */
+export const WITHIN = 'within'
 
 export function newItem(kind: Kind, values: Record<string, string> = {}, parent?: string): Item {
   return { id: `${kind}_${crypto.randomUUID().slice(0, 8)}`, kind, ...(parent && { parent }), values, links: [] }
@@ -61,6 +65,11 @@ export function single(p: Project, kind: Kind): Item | undefined {
 
 export function inHierarchy(item: Item): boolean {
   return item.kind === 'task' || item.kind === 'ksa'
+}
+
+/** Above the prerequisite line, which is where anything not decided yet stays. */
+export function isTrained(item: Item): boolean {
+  return inHierarchy(item) && item.values[ENTERING] !== 'yes'
 }
 
 export function ksas(p: Project): Item[] {
@@ -117,7 +126,8 @@ export function ksaLabel(item: Item): string {
 
 /** What a dependent item is taken to have read when it links to this one. */
 export function describe(item: Item): string {
-  return item.kind === 'ksa' ? ksaLabel(item) : (item.values.text ?? '').trim()
+  if (item.kind === 'ksa') return ksaLabel(item)
+  return item.values.text?.trim() || (item.kind === 'objective' ? item.values.performance?.trim() : '') || ''
 }
 
 function read(source: Item, part: string | undefined): string {
@@ -129,17 +139,22 @@ export const sameLink = (a: Omit<Link, 'seen'>, b: Omit<Link, 'seen'>) => a.fiel
 /** Every link whose source has changed or gone since it was last reviewed. Computed, never stored. */
 export function reviews(p: Project): Review[] {
   const byId = new Map(p.items.map((i) => [i.id, i]))
-  return p.items.flatMap((item) =>
-    item.links.flatMap((link) => {
+  return p.items.flatMap((item) => {
+    const about = item.links.find((l) => l.field === OBJECTIVE)?.to
+    const target = byId.get(about ?? '')
+    // An objective for something that is no longer trained waits unseen, in case it is again.
+    if (target && !isTrained(target)) return []
+    return item.links.flatMap((link) => {
+      if (about && !target && link.field !== OBJECTIVE) return []
       // A task nested under another is a step for now, so what it held in the hierarchy waits unseen.
       if (link.field === NEEDS_FIRST && !inHierarchy(item)) return []
       if (link.field === ENTERING && !inHierarchy(item) && item.kind !== 'tpop') return []
       const source = byId.get(link.to)
-      const gone = !source || (link.field === NEEDS_FIRST && !inHierarchy(source))
+      const gone = !source || (link.field === NEEDS_FIRST && !inHierarchy(source)) || (link.field === WITHIN && !isTrained(source))
       const now = gone ? null : read(source, link.part)
       return now === link.seen ? [] : [{ item, link, was: link.seen, now }]
-    }),
-  )
+    })
+  })
 }
 
 export function ksasFor(p: Project, lineId: string): Item[] {

@@ -1,10 +1,14 @@
 // A pack is one course's steps, as data. Wording belongs here, never in components.
-import { ENTERING, NEEDS_FIRST, REQUIRED_BY, single, type Kind, type Project, type Review } from './model'
+import { ENTERING, NEEDS_FIRST, OBJECTIVE, REQUIRED_BY, single, WITHIN, type Kind, type Project, type Review } from './model'
 
 /** Guidance shown beside a field or section. `source` says where the course materials state it. */
 export type Hint = { text: string; source: string }
 
-type FieldBase = { id: string; label: string; hints?: Hint[] }
+/** Something the course says about how an answer starts. `unless` is text that makes it fine. */
+export type Check = { starts: string[]; unless?: string; say: string }
+
+/** Neighbors with the same `group` sit under it as a heading. `na` is the answer for a field that doesn't apply. */
+type FieldBase = { id: string; label: string; hints?: Hint[]; group?: string; na?: string; checks?: Check[] }
 export type FieldDef = FieldBase &
   (
     | { type: 'text' | 'longtext' }
@@ -25,17 +29,27 @@ export type Section = SectionBase &
     | { type: 'relationships' } // what must be learned before each task and KSA
     // Which of them entering students already have. `partly` is still trained, and `note` asks for the split.
     | { type: 'prerequisites'; question: string; yes: string; partly: string; no: string; note: string; labels: LineLabels }
+    // One objective for each task, or each KSA, that will be trained. Its fields include `performance` and `text`.
+    | { type: 'objectives'; of: 'task' | 'ksa'; noun: string; fields: FieldDef[]; empty: string; partly: string; undecided: string; training?: TrainingDef }
   )
 
-/** What the finished page shows, top to bottom. */
+/** Whether a KSA is trained by itself. `split` asks which part goes where, and `before` lists the other tasks that need it. */
+export type TrainingDef = {
+  question: string; unsure: string; own: string; within: string; which: string; split: string; before: string
+  /** Shown when every KSA is unsure. */
+  allUnsure?: string
+}
+
 /** The words above and below the line in the hierarchy, and the tag on an item that is partly below it. */
 export type LineLabels = { above: string; below: string; partly: string }
 
+/** What the finished page shows, top to bottom. */
 export type DocPart =
   | { type: 'heading'; text: string }
   | { type: 'field'; kind: Kind; field: string; label: string }
   | { type: 'fields'; section: string } // every field of one of this step's form sections
   | { type: 'outline'; ksas: boolean }
+  | { type: 'objectives'; section: string } // every objective of one of this step's sections
   | { type: 'hierarchy'; line?: LineLabels } // the drawing, with or without the prerequisite line
 
 export type StepDef = {
@@ -51,6 +65,25 @@ export type Pack = { id: string; title: string; steps: StepDef[] }
 /** The one way the app reads hints, so another source of hints could be added here later. */
 export function hintsFor(def: { hints?: Hint[] }): Hint[] {
   return def.hints ?? []
+}
+
+/** Fields in runs that share a group. */
+export function grouped(fields: FieldDef[]): { group: string | undefined; fields: FieldDef[] }[] {
+  const runs: { group: string | undefined; fields: FieldDef[] }[] = []
+  for (const f of fields) {
+    if (runs.length && runs.at(-1)!.group === f.group) runs.at(-1)!.fields.push(f)
+    else runs.push({ group: f.group, fields: [f] })
+  }
+  return runs
+}
+
+const plain = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** What the course says about an answer that starts this way, if anything. */
+export function problemWith(field: FieldDef, value: string): string | undefined {
+  return field.checks?.find((c) =>
+    new RegExp(`^\\s*(to\\s+)?(${c.starts.map(plain).join('|')})\\b`, 'i').test(value) && !(c.unless && value.includes(c.unless)),
+  )?.say
 }
 
 /** What a form field shows, which for a carried one is written elsewhere. */
@@ -73,5 +106,7 @@ export function settles(section: Section, { item, link }: Review): boolean {
       return link.field === NEEDS_FIRST
     case 'prerequisites':
       return link.field === ENTERING
+    case 'objectives':
+      return item.values.of === section.of && (link.field === OBJECTIVE || link.field === WITHIN)
   }
 }

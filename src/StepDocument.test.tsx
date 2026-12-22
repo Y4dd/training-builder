@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { addItem, blankProject, childrenOf, ksas, newItem, outline, setValue, type Project } from './model'
+import { writeObjective } from './objectives'
 import { packFor } from './packs'
 import { sampleProject } from './sample'
 import { blanksIn, StepDocument } from './StepDocument'
@@ -133,4 +134,34 @@ it('counts a task or KSA with no text as a blank wherever it is shown', () => {
   const p = setValue(setValue(sample, task, 'text', ''), ksa, 'text', ' ')
   expect(blanksIn(p, steps[2]!).map((b) => b.id)).toEqual([task, ksa])
   expect(blanksIn(p, derivation).map((b) => b.id)).toEqual([task, ksa])
+})
+
+it('shows an objective for everything above the line, and opens a blank at its field', async () => {
+  const objectives = steps.find((s) => s.id === 'objectives')!
+  const { container, unmount } = show(sample, objectives)
+  expect(screen.getByText('Nothing is blank or waiting for review')).toBeTruthy()
+  expect([...container.querySelectorAll('.doc-objective h4')].map((h) => h.textContent)).toEqual(
+    ['Task 1', 'Task 2', 'Task 3', 'Task 4', 'Task 5', 'KSA 1', 'KSA 2', 'KSA 3', 'KSA 4'],
+  )
+  expect(container.textContent).toContain('Inside a task')
+  expect(container.textContent).toContain('1. Gather supplies')
+  unmount()
+
+  const task = childrenOf(sample)[1]!.id
+  const { onEdit } = show(writeObjective(sample, task, 'accuracy', ''), objectives)
+  await userEvent.click(screen.getByRole('button', { name: /^1 blank/ }))
+  expect(onEdit).toHaveBeenCalledWith({ type: 'objectives', section: 'tasks' }, task, 'accuracy')
+})
+
+it('numbers the tasks a KSA goes in as their objectives are, and asks for KSAs when there are none', () => {
+  const objectives = steps.find((s) => s.id === 'objectives')!
+  const [first] = childrenOf(sample)
+  const { container, unmount } = show(setValue(sample, first!.id, 'entering', 'yes'), objectives)
+  expect(container.textContent).toContain('Inside which task?1. Remove the plant')
+  unmount()
+
+  const bare = { ...sample, items: sample.items.filter((i) => i.kind !== 'ksa' && i.values.of !== 'ksa') }
+  expect(blanksIn(bare, objectives)).toEqual([{ part: { type: 'ksaList' } }])
+  show(bare, objectives)
+  expect(screen.getByRole('button', { name: /^Write it: KSAs/ })).toBeTruthy()
 })

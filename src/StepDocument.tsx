@@ -3,9 +3,10 @@ import { enteringOf, members, nameOf } from './hierarchy'
 import { HierarchyDrawing } from './HierarchyDrawing'
 import { Icon, ICONS } from './Icon'
 import { layout, printPage } from './layout'
-import { bareKsa, childrenOf, ksaLabel, ksas, ksasFor, outline, reviews, single, UNTITLED, type Project, type Review } from './model'
+import { bareKsa, childrenOf, describe, ksaLabel, ksas, ksasFor, outline, reviews, single, UNTITLED, type Item, type Project, type Review } from './model'
 import { isDone } from './progress'
-import { settles, valueOf, type DocPart, type StepDef } from './pack'
+import { gapsIn, objectiveOf, objectiveValues, targets, tasksWithin, type ObjectiveSection } from './objectives'
+import { grouped, settles, valueOf, type DocPart, type FieldDef, type StepDef } from './pack'
 import './document.css'
 
 const EMPTY = 'Not written yet'
@@ -13,7 +14,11 @@ const targetId = (taskId: string) => `doc-${taskId}`
 
 /** What can be written somewhere: a part of a page, or a KSA's own text. */
 export type Written = DocPart | { type: 'ksaList' }
-type Blank = { part: Written; id?: string }
+type Blank = { part: Written; id?: string; field?: string }
+
+function objectivesOf(step: StepDef, id: string): ObjectiveSection | undefined {
+  return step.sections.find((s): s is ObjectiveSection => s.type === 'objectives' && s.id === id)
+}
 
 /** Everything the page would show as not written yet, in reading order. */
 export function blanksIn(project: Project, step: StepDef): Blank[] {
@@ -34,6 +39,13 @@ export function blanksIn(project: Project, step: StepDef): Blank[] {
         return section?.type !== 'form' ? [] : section.fields
           .filter((f) => noText(valueOf(project, section.kind, f)))
           .map((f) => ({ part: { type: 'field', kind: section.kind, field: f.id, label: f.label } }))
+      }
+      case 'objectives': {
+        const section = objectivesOf(step, part.section)
+        if (!section) return []
+        if (!lines.length) return section.of === 'task' ? [{ part: { type: 'outline', ksas: false } }] : []
+        if (section.of === 'ksa' && !ksas(project).length) return [{ part: { type: 'ksaList' } }]
+        return targets(project, section.of).flatMap((t) => gapsIn(project, section, t).map((field) => ({ part, id: t.id, field })))
       }
       case 'outline':
         if (!lines.length) return [{ part }]
@@ -62,7 +74,7 @@ function jumpTo(taskId: string) {
 export function StepDocument({ project, step, onEdit, onReview }: {
   project: Project
   step: StepDef
-  onEdit: (part: Written, id?: string) => void
+  onEdit: (part: Written, id?: string, field?: string) => void
   onReview: (review: Review) => void
 }) {
   const page = useRef<HTMLElement>(null)
@@ -94,6 +106,10 @@ export function StepDocument({ project, step, onEdit, onReview }: {
   const flagged = new Set(pending.map((r) => r.item.id))
   const tasks = childrenOf(project)
   const blanks = blanksIn(project, step)
+  const contents = parts.flatMap((p) => {
+    const section = p.type === 'objectives' && objectivesOf(step, p.section)
+    return section ? targets(project, section.of) : p.type === 'outline' ? tasks : []
+  })
   const left = [...some(flagged.size, 'item to review', 'items to review'), ...some(blanks.length, 'blank', 'blanks')]
   const drawing = parts.find((p) => p.type === 'hierarchy')
   const sheet = useMemo(() => {
@@ -102,21 +118,54 @@ export function StepDocument({ project, step, onEdit, onReview }: {
     return printPage(width, height)
   }, [project, drawing])
 
-  const unwritten = (part: DocPart, what: string) => (
+  const unwritten = (part: Written, what: string, ...at: [id: string, field: string] | []) => (
     <div className="doc-unwritten">
       <span className="no-print">{EMPTY}</span>
-      <button className="quiet no-print" onClick={() => onEdit(part)}>
+      <button className="quiet no-print" onClick={() => onEdit(part, ...at)}>
         Write it<span className="visually-hidden">: {what}</span>
       </button>
     </div>
   )
 
+  const objective = (section: ObjectiveSection, part: DocPart, target: Item, n: number) => {
+    const values = objectiveValues(project, target)
+    const row = (id: string, label: string, text: string | undefined) => (
+      <dl key={id} className="doc-field" data-field={id}>
+        <dt>{label}</dt>
+        <dd>{text?.trim() || unwritten(part, `${label}, ${nameOf(target)}`, target.id, id)}</dd>
+      </dl>
+    )
+    const { training } = section
+    const within = tasksWithin(project, target.id)
+    const inTasks = [
+      ...targets(project, 'task').flatMap((t, i) => (within.includes(t.id) ? [`${i + 1}. ${nameOf(t)}`] : [])), // numbered as their objectives are
+      ...(within.length > 1 && values.split?.trim() ? [values.split.trim()] : []),
+    ].join('\n')
+    return (
+      <section key={target.id} className="doc-objective">
+        <h4 id={targetId(target.id)} tabIndex={-1}>{section.noun} {n + 1}</h4>
+        <p className="doc-for">{nameOf(target)}{flagged.has(objectiveOf(project, target.id)?.id ?? '') && <NeedsReview />}</p>
+        <Runs fields={section.fields}>{(f) => row(f.id, f.label, values[f.id])}</Runs>
+        {training && row('train', training.question, training[values.train as 'own'])}
+        {training && values.train === 'within' && row('within', training.which, inTasks)}
+      </section>
+    )
+  }
+
   const show = (part: DocPart): ReactNode => {
     if (part.type === 'fields') {
       const section = step.sections.find((s) => s.id === part.section)
-      return section?.type === 'form' && section.fields.map((f) => (
-        <Fragment key={f.id}>{show({ type: 'field', kind: section.kind, field: f.id, label: f.label })}</Fragment>
-      ))
+      return section?.type === 'form' && (
+        <Runs fields={section.fields}>{(f) => show({ type: 'field', kind: section.kind, field: f.id, label: f.label })}</Runs>
+      )
+    }
+    if (part.type === 'objectives') {
+      const section = objectivesOf(step, part.section)
+      if (!section) return null
+      if (!tasks.length) return section.of === 'task' && unwritten({ type: 'outline', ksas: false }, 'outline')
+      if (section.of === 'ksa' && !ksas(project).length) return unwritten({ type: 'ksaList' }, 'KSAs')
+      const all = targets(project, section.of)
+      return all.length ? all.map((t, n) => objective(section, part, t, n)) : <p>{section.empty}</p>
     }
     if (part.type === 'hierarchy') {
       if (!tasks.length) return unwritten({ type: 'outline', ksas: false }, 'outline')
@@ -146,7 +195,7 @@ export function StepDocument({ project, step, onEdit, onReview }: {
     const field = step.sections.flatMap((s) => (s.type === 'form' && s.kind === part.kind ? s.fields : [])).find((f) => f.id === part.field)
     const value = (field ? valueOf(project, part.kind, field) : (item?.values[part.field] ?? '')).trim()
     return (
-      <dl className="doc-field">
+      <dl className="doc-field" data-field={part.field}>
         <dt>{part.label}</dt>
         <dd>
           {value || unwritten(part, part.label)}
@@ -163,7 +212,7 @@ export function StepDocument({ project, step, onEdit, onReview }: {
         {left.length > 0 ? (
           <button
             className={pending[0] ? 'to-review' : 'primary'}
-            onClick={() => (pending[0] ? onReview(pending[0]) : blanks[0]!.id ? onEdit(blanks[0]!.part, blanks[0]!.id) : onEdit(blanks[0]!.part))}
+            onClick={() => (pending[0] ? onReview(pending[0]) : blanks[0]!.id ? (blanks[0]!.field ? onEdit(blanks[0]!.part, blanks[0]!.id, blanks[0]!.field) : onEdit(blanks[0]!.part, blanks[0]!.id)) : onEdit(blanks[0]!.part))}
           >
             {pending[0] && <Icon d={ICONS.flag} />} {left.join(', ')}<span>Show {pending.length + blanks.length > 1 ? 'the first' : 'it'}</span>
           </button>
@@ -185,13 +234,13 @@ export function StepDocument({ project, step, onEdit, onReview }: {
             {parts.map((part, i) => <Fragment key={i}>{show(part)}</Fragment>)}
           </div>
         </div>
-        {tasks.length > 0 && parts.some((p) => p.type === 'outline') && (
+        {contents.length > 0 && (
           <nav className="doc-contents no-print" aria-labelledby={contentsTitle}>
             <h3 id={contentsTitle}>On this page</h3>
-            <ol>
-              {tasks.map((t) => (
+            <ol data-plain={parts.some((p) => p.type === 'objectives') || undefined}>
+              {contents.map((t) => (
                 <li key={t.id}>
-                  <button className="quiet" onClick={() => jumpTo(t.id)}>{t.values.text?.trim() || EMPTY}</button>
+                  <button className="quiet" onClick={() => jumpTo(t.id)}>{t.values.text?.trim() ? describe(t) : EMPTY}</button>
                 </li>
               ))}
             </ol>
@@ -200,6 +249,15 @@ export function StepDocument({ project, step, onEdit, onReview }: {
       </div>
     </article>
   )
+}
+
+function Runs({ fields, children }: { fields: FieldDef[]; children: (field: FieldDef) => ReactNode }) {
+  return grouped(fields).map((run) => {
+    const rows = run.fields.map((f) => <Fragment key={f.id}>{children(f)}</Fragment>)
+    return run.group
+      ? <div key={run.fields[0]!.id} className="doc-group"><p>{run.group}</p>{rows}</div>
+      : <Fragment key={run.fields[0]!.id}>{rows}</Fragment>
+  })
 }
 
 function NeedsReview() {

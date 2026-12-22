@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { Icon, ICONS } from './Icon'
 import type { Item } from './model'
 import './walker.css'
 
@@ -30,12 +31,58 @@ export function useWalk(items: Item[], settled: (item: Item) => boolean, memory:
 
 export type Entry = { id: string; text: string; done: boolean; flagged: boolean }
 
-export function Empty({ href, children }: { href: string | undefined; children: string }) {
+export function Empty({ href, label = 'Write the outline', children }: { href: string | undefined; label?: string | undefined; children: string }) {
   return (
     <div className="ask">
       <p>{children}</p>
-      {href && <p><a className="primary" href={href}>Write the outline</a></p>}
+      {href && <p><a className="primary" href={href}>{label}</a></p>}
     </div>
+  )
+}
+
+export type Row = Entry & { label: string; number: string; depth?: number; note?: string | false }
+
+/** Every entry, as a list to jump around in. One stop for the keyboard, with the arrow keys inside it. */
+export function EntryList({ label, doneWord, rows, at, onGo }: {
+  label: string
+  doneWord: string
+  rows: Row[]
+  at: number
+  onGo: (n: number) => void
+}) {
+  const list = useRef<HTMLOListElement>(null)
+  // In braces: newer browsers return a promise here, which React would take for a cleanup.
+  useEffect(() => { list.current?.children[at]?.scrollIntoView?.({ block: 'nearest' }) }, [at])
+  const onKeyDown = (e: KeyboardEvent, i: number) => {
+    const to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : -1
+    if (!rows[to]) return
+    e.preventDefault()
+    onGo(to)
+    list.current!.children[to]!.querySelector('button')!.focus()
+  }
+  return (
+    <ol className="walk-lines" aria-label={label} ref={list}>
+      {rows.map((r, i) => (
+        <li key={r.id} data-task={r.depth === 0 || undefined} style={{ '--depth': Math.min(r.depth ?? 0, 4) } as CSSProperties}>
+          <button
+            type="button"
+            tabIndex={i === at ? 0 : -1}
+            aria-current={i === at || undefined}
+            onClick={() => onGo(i)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+          >
+            <span className="number">{r.number}</span>
+            <span>{r.label}</span>
+            <span className={r.flagged ? 'state is-flagged' : 'state'}>
+              {r.note}
+              {r.flagged
+                ? <><Icon d={ICONS.flag} /><span className="visually-hidden">needs review</span></>
+                : r.done && <><Icon d={ICONS.check} /><span className="visually-hidden">{doneWord}</span></>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -77,6 +124,7 @@ export function Walker({ noun, doneWord, entries, walk, title, above, onLeave, a
   const last = at === entries.length - 1
   const open = entries.findIndex((e, i) => i !== at && (!e.done || e.flagged))
   const here = entries[at]!
+  const one = noun.replace(/[A-Z][a-z]+/g, (word) => word.toLowerCase()) // KSA stays as it is
   return (
     <>
       <div className="walk-progress">
@@ -90,7 +138,7 @@ export function Walker({ noun, doneWord, entries, walk, title, above, onLeave, a
       <div className="ask">
         <div className="walk-where" ref={where}>
           <p role="status">{noun} {at + 1} of {entries.length}<span className="visually-hidden">: {title}</span></p>
-          <select aria-label={`Go to ${noun.toLowerCase()}`} value={entries[at]!.id} onChange={(e) => go(entries.findIndex((o) => o.id === e.target.value))}>
+          <select aria-label={`Go to ${one}`} value={entries[at]!.id} onChange={(e) => go(entries.findIndex((o) => o.id === e.target.value))}>
             {entries.map((o) => <option key={o.id} value={o.id}>{o.text}</option>)}
           </select>
         </div>
@@ -101,8 +149,8 @@ export function Walker({ noun, doneWord, entries, walk, title, above, onLeave, a
         {children}
         <div className="walk-go">
           {/* Keyed apart, so pressing Enter again at the last entry can't jump back to an earlier one. */}
-          {!last ? <button key="next" type="button" className="primary" onClick={() => go(at + 1)}>Next {noun.toLowerCase()}</button>
-            : open >= 0 && <button key="open" type="button" className="primary" onClick={() => go(open)}>Go to an unfinished {noun.toLowerCase()}</button>}
+          {!last ? <button key="next" type="button" className="primary" onClick={() => go(at + 1)}>Next {one}</button>
+            : open >= 0 && <button key="open" type="button" className="primary" onClick={() => go(open)}>Go to an unfinished {one}</button>}
           {last && after && (
             <a className={open < 0 && (here.done || onLeave) && !here.flagged ? 'primary' : 'button'} href={after.href} onClick={onLeave}>
               Next: {after.section ? after.title : 'finished page'}

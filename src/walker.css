@@ -75,3 +75,14 @@ html:has(.walk-go) { scroll-padding-bottom: 5.5rem; }
   .walk-lines { display: block; scrollbar-width: thin; }
   .walk:not(:has(.walk-side)) > .ask { grid-area: 2 / 1; border-left: 0; }
 }
+
+/* Where the answers are written at length, the question gets the width and the list is the narrow side. */
+.walk-objectives textarea { min-height: 2.75rem; }
+@media (min-width: 68rem) {
+  .walk-objectives { grid-template-columns: clamp(15rem, 24vw, 21rem) minmax(0, 1fr); }
+  .walk-objectives > .page-head { grid-area: 1 / 1 / auto / -1; padding-right: 14rem; }
+  .walk-objectives > .walk-progress { grid-area: 1 / 2; justify-self: end; min-width: 10rem; }
+  .walk-objectives .ask { padding-inline: clamp(var(--s5), 3vw, var(--s6)); }
+  .walk-objectives .ask > * { max-width: 46rem; }
+  body:has(.walk-objectives .walk-go) .undo { inset: auto var(--s4) 5rem calc(15.5rem + clamp(15rem, 24vw, 21rem) + var(--s4)); }
+}

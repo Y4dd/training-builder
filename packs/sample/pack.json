@@ -359,6 +359,294 @@
           }
         ]
       }
+    },
+    {
+      "id": "objectives",
+      "title": "Objectives",
+      "summary": "Say what learners will be able to do, when, and how well.",
+      "sections": [
+        {
+          "id": "overall",
+          "title": "The whole performance",
+          "type": "form",
+          "kind": "overall",
+          "intro": "Describe the situation and how well it has to go, then put it together.",
+          "hints": [
+            {
+              "text": "Write what the job asks for, not the least you would accept.",
+              "source": "Sample pack"
+            }
+          ],
+          "fields": [
+            {
+              "id": "performance",
+              "label": "What they will do",
+              "type": "carried",
+              "from": {
+                "kind": "performance",
+                "field": "text"
+              }
+            },
+            {
+              "id": "environment",
+              "label": "What is going on around them",
+              "type": "longtext",
+              "group": "The situation"
+            },
+            {
+              "id": "materials",
+              "label": "What they have, and what they may not use",
+              "type": "longtext",
+              "group": "The situation"
+            },
+            {
+              "id": "speed",
+              "label": "How fast",
+              "type": "longtext",
+              "group": "How well",
+              "na": "N/A"
+            },
+            {
+              "id": "accuracy",
+              "label": "What makes it correct",
+              "type": "longtext",
+              "group": "How well",
+              "na": "N/A"
+            },
+            {
+              "id": "quality",
+              "label": "What makes it good",
+              "type": "longtext",
+              "group": "How well",
+              "na": "N/A"
+            },
+            {
+              "id": "text",
+              "label": "The whole objective, in a sentence or two",
+              "type": "longtext",
+              "hints": [
+                {
+                  "text": "Start with the situation, then the action, then how well.",
+                  "source": "Sample pack"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tasks",
+          "title": "Each task",
+          "type": "objectives",
+          "of": "task",
+          "noun": "Task",
+          "intro": "Write one objective for every task you will teach.",
+          "hints": [
+            {
+              "text": "Write what the job asks for, not the least you would accept.",
+              "source": "Sample pack"
+            }
+          ],
+          "fields": [
+            {
+              "id": "performance",
+              "label": "What they will do",
+              "type": "longtext",
+              "hints": [
+                {
+                  "text": "If nobody could see it happen, add in brackets what they would do to show it.",
+                  "source": "Sample pack"
+                }
+              ],
+              "checks": [
+                {
+                  "starts": [
+                    "know",
+                    "understand",
+                    "appreciate"
+                  ],
+                  "unless": "(",
+                  "say": "Nobody can see this happen. Add in brackets what they would do to show it."
+                }
+              ]
+            },
+            {
+              "id": "environment",
+              "label": "What is going on around them",
+              "type": "longtext",
+              "group": "The situation"
+            },
+            {
+              "id": "materials",
+              "label": "What they have, and what they may not use",
+              "type": "longtext",
+              "group": "The situation"
+            },
+            {
+              "id": "speed",
+              "label": "How fast",
+              "type": "longtext",
+              "group": "How well",
+              "na": "N/A"
+            },
+            {
+              "id": "accuracy",
+              "label": "What makes it correct",
+              "type": "longtext",
+              "group": "How well",
+              "na": "N/A"
+            },
+            {
+              "id": "quality",
+              "label": "What makes it good",
+              "type": "longtext",
+              "group": "How well",
+              "na": "N/A"
+            },
+            {
+              "id": "text",
+              "label": "The whole objective, in a sentence or two",
+              "type": "longtext",
+              "hints": [
+                {
+                  "text": "Start with the situation, then the action, then how well.",
+                  "source": "Sample pack"
+                }
+              ]
+            }
+          ],
+          "empty": "Learners bring every task with them, so there is nothing to write here.",
+          "partly": "They bring some of this with them.",
+          "undecided": "You have not decided yet whether learners bring this with them. If they do, it needs no objective."
+        },
+        {
+          "id": "ksas",
+          "title": "Each KSA",
+          "type": "objectives",
+          "of": "ksa",
+          "noun": "KSA",
+          "intro": "Write one objective for every KSA you will teach, and say where you will teach it.",
+          "hints": [
+            {
+              "text": "Turn it into something they do.",
+              "source": "Sample pack"
+            },
+            {
+              "text": "Write what the job asks for, not the least you would accept.",
+              "source": "Sample pack"
+            }
+          ],
+          "fields": [
+            {
+              "id": "performance",
+              "label": "What they will do",
+              "type": "longtext",
+              "hints": [
+                {
+                  "text": "If nobody could see it happen, add in brackets what they would do to show it.",
+                  "source": "Sample pack"
+                }
+              ],
+              "checks": [
+                {
+                  "starts": [
+                    "know",
+                    "understand",
+                    "appreciate"
+                  ],
+                  "unless": "(",
+                  "say": "Nobody can see this happen. Add in brackets what they would do to show it."
+                }
+              ]
+            },
+            {
+              "id": "environment",
+              "label": "What is going on around them",
+              "type": "longtext",
+              "group": "The situation",
+              "na": "N/A"
+            },
+            {
+              "id": "materials",
+              "label": "What they have, and what they may not use",
+              "type": "longtext",
+              "group": "The situation"
+            },
+            {
+              "id": "speed",
+              "label": "How fast",
+              "type": "longtext",
+              "group": "How well",
+              "na": "N/A"
+            },
+            {
+              "id": "accuracy",
+              "label": "What makes it correct",
+              "type": "longtext",
+              "group": "How well",
+              "na": "N/A"
+            },
+            {
+              "id": "quality",
+              "label": "What makes it good",
+              "type": "longtext",
+              "group": "How well",
+              "na": "N/A"
+            },
+            {
+              "id": "text",
+              "label": "The whole objective, in a sentence or two",
+              "type": "longtext",
+              "hints": [
+                {
+                  "text": "Start with the situation, then the action, then how well.",
+                  "source": "Sample pack"
+                }
+              ]
+            }
+          ],
+          "empty": "Learners bring every KSA with them, so there is nothing to write here.",
+          "partly": "They bring some of this with them.",
+          "undecided": "You have not decided yet whether learners bring this with them. If they do, it needs no objective.",
+          "training": {
+            "question": "Where will you teach it?",
+            "unsure": "Not sure yet",
+            "own": "By itself",
+            "within": "Inside a task",
+            "which": "Inside which task?",
+            "split": "Which part goes in which task?",
+            "before": "These tasks need it too, so teach the one you picked first:"
+          }
+        }
+      ],
+      "document": {
+        "title": "Objectives",
+        "parts": [
+          {
+            "type": "heading",
+            "text": "The whole performance"
+          },
+          {
+            "type": "fields",
+            "section": "overall"
+          },
+          {
+            "type": "heading",
+            "text": "Tasks"
+          },
+          {
+            "type": "objectives",
+            "section": "tasks"
+          },
+          {
+            "type": "heading",
+            "text": "KSAs"
+          },
+          {
+            "type": "objectives",
+            "section": "ksas"
+          }
+        ]
+      }
     }
   ]
 }

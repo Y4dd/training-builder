@@ -1,7 +1,8 @@
 // How far along each section is, worked out from what is written. Only "looked at" is stored, because
 // many lines and boxes need nothing added and would otherwise never count as done.
 import { enteringOf, members } from './hierarchy'
-import { ksasFor, NEEDS_FIRST, outline, setValue, single, type Item, type Project } from './model'
+import { childrenOf, ksas, ksasFor, NEEDS_FIRST, outline, setValue, single, type Item, type Project } from './model'
+import { gapsIn, targets } from './objectives'
 import type { Section } from './pack'
 
 export type Count = { done: number; total: number }
@@ -39,6 +40,12 @@ export function progressOf(p: Project, section: Section): Count | null {
     case 'relationships':
     case 'prerequisites':
       return count(members(p), (i) => isDone(p, section.type, i))
+    case 'objectives': {
+      // Nothing left to train is done, but nothing in the outline yet is not.
+      const nothing = !(section.of === 'task' ? childrenOf(p) : ksas(p)).length
+      const all = targets(p, section.of)
+      return { done: all.filter((t) => !gapsIn(p, section, t).length).length, total: nothing ? 1 : all.length }
+    }
     case 'ksaList':
       return null
   }

@@ -1,13 +1,12 @@
-import { type CSSProperties, type FormEvent, type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
-import { Icon, ICONS } from './Icon'
+import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
 import {
-  addKsa, bareKsa, find, type Item, type KsaType, ksaLabel, ksas, ksasFor, link, markReviewed, NEEDS_FIRST, outline, type OutlineLine,
+  addKsa, bareKsa, find, type Item, type KsaType, ksaLabel, ksas, ksasFor, link, markReviewed, NEEDS_FIRST, OBJECTIVE, outline, type OutlineLine,
   type Project, removeItem, REQUIRED_BY, type Review, reviews, sameLink, setValue, unlink,
 } from './model'
 import { isDone, markLooked } from './progress'
 import { ReviewNote } from './ReviewNote'
 import type { Update } from './useProject'
-import { Empty, type Entry, useWalk, Walker, type WalkProps } from './Walker'
+import { Empty, EntryList, useWalk, Walker, type WalkProps } from './Walker'
 import './ksas.css'
 
 type Props = { project: Project; update: Update }
@@ -30,10 +29,12 @@ function ksaReviews(p: Project): Review[] {
 export function mergeKsa(p: Project, keep: string, drop: string): Project {
   const dropped = find(p, drop)
   if (!dropped || !find(p, keep) || keep === drop) return p
+  // One KSA has one objective. A second keeps its link to what is gone, so it is shown, not lost.
+  const spoken = p.items.some((i) => i.links.some((l) => l.field === OBJECTIVE && l.to === keep))
   const items = p.items.filter((i) => i.id !== drop).map((i) => {
     const kept = i.id === keep
     const links = (kept ? [...i.links, ...dropped.links] : i.links)
-      .map((l) => (l.to === drop ? { ...l, to: keep } : l))
+      .map((l) => (l.to === drop && !(spoken && l.field === OBJECTIVE) ? { ...l, to: keep } : l))
       .filter((l) => l.field !== NEEDS_FIRST || l.to !== i.id)
     return {
       ...i,
@@ -57,50 +58,6 @@ function KsaReview({ review, path, onDone }: {
       about={ksaLabel(review.item)}
       onDone={onDone}
     />
-  )
-}
-
-/** Every line, as a list to jump around in. One stop for the keyboard, with the arrow keys inside it. */
-function LineList({ lines, entries, counts, at, onGo }: {
-  lines: OutlineLine[]
-  entries: Entry[]
-  counts: number[]
-  at: number
-  onGo: (n: number) => void
-}) {
-  const list = useRef<HTMLOListElement>(null)
-  // In braces: newer browsers return a promise here, which React would take for a cleanup.
-  useEffect(() => { list.current?.children[at]?.scrollIntoView?.({ block: 'nearest' }) }, [at])
-  const onKeyDown = (e: KeyboardEvent, i: number) => {
-    const to = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : -1
-    if (!lines[to]) return
-    e.preventDefault()
-    onGo(to)
-    list.current!.children[to]!.querySelector('button')!.focus()
-  }
-  return (
-    <ol className="walk-lines" aria-label="Lines" ref={list}>
-      {lines.map((l, i) => (
-        <li key={l.item.id} data-task={l.depth === 0 || undefined} style={{ '--depth': Math.min(l.depth, 4) } as CSSProperties}>
-          <button
-            type="button"
-            tabIndex={i === at ? 0 : -1}
-            aria-current={i === at || undefined}
-            onClick={() => onGo(i)}
-            onKeyDown={(e) => onKeyDown(e, i)}
-          >
-            <span className="number">{l.number}.</span>
-            <span>{textOf(l.item)}</span>
-            <span className={entries[i]!.flagged ? 'state is-flagged' : 'state'}>
-              {counts[i]! > 0 && count(counts[i]!)}
-              {entries[i]!.flagged
-                ? <><Icon d={ICONS.flag} /><span className="visually-hidden">needs review</span></>
-                : entries[i]!.done && <><Icon d={ICONS.check} /><span className="visually-hidden">looked at</span></>}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ol>
   )
 }
 
@@ -206,7 +163,15 @@ export function KsaDeriver({ project, update, memory, guidance, after, outlineHr
       onLeave={look}
       after={after}
       guidance={guidance}
-      side={<LineList lines={lines} entries={entries} counts={counts} at={at} onGo={jump} />}
+      side={(
+        <EntryList
+          label="Lines"
+          doneWord="looked at"
+          rows={lines.map((l, i) => ({ ...entries[i]!, label: textOf(l.item), number: `${l.number}.`, depth: l.depth, note: counts[i]! > 0 && count(counts[i]!) }))}
+          at={at}
+          onGo={jump}
+        />
+      )}
     >
       {orphans}
 

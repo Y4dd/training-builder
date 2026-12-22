@@ -191,7 +191,7 @@ The shell is a 3.25rem top bar that stays in view, a 15.5rem menu, then the work
 
 - **Forms:** one column, up to 52rem wide. Intros and hints stop at 70 characters.
 - **Guidance:** in its own column at the right when there is room, folded above the work when there isn't.
-- **One entry at a time:** the map of all entries fills the space, and the question is docked at its right (21 to 25rem). Below 68rem the question comes first and the map follows.
+- **One entry at a time:** the map of all entries fills the space, and the question is docked at its right (21 to 25rem). Where answers are written at length (objectives), the sides swap: a list at the left (15 to 21rem) and the writing in the wide side, up to 46rem. Below 68rem the question comes first and the map follows.
 - **Finished pages:** a sheet up to 50rem wide on the canvas. A drawing gets up to 84rem.
 - **Spacing:** a six-step scale. Use the small steps inside a group and 1.5rem between groups.
 
