@@ -141,7 +141,7 @@ export function OutlineEditor({ project, update }: { project: Project; update: U
       {lines.length === 0 ? (
         <p>Add the first task, press Enter for the next one, then nest steps and decisions under each.</p>
       ) : (
-        <p className="outline-help muted small">
+        <p className="outline-help muted">
           <kbd>Enter</kbd> adds a line. <kbd>Alt</kbd> (Option on a Mac) with the arrow keys moves, nests or un-nests it.{' '}
           <kbd>Backspace</kbd> removes an empty one. A pasted list becomes one line each.
         </p>
@@ -222,7 +222,7 @@ export function OutlineEditor({ project, update }: { project: Project; update: U
                 )}
               </div>
               {item.kind === 'decision' && !childrenOf(project, item.id).length && (
-                <p className="outline-prompt muted small">
+                <p className="outline-prompt muted">
                   Add one line per option, such as “If yes, …”
                   <button type="button" className="quiet" aria-label={`Add an option to ${path}`} onClick={() => add(item.id)}>
                     Add an option

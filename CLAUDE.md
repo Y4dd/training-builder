@@ -18,6 +18,25 @@ npm run build:private  # the same with the private pack; never publish it
 - **Demo and test data is invented** (`src/sample.ts`), never the instructor's example or the group's project.
 - No accounts, no server, no requests to other hosts. Fonts are bundled.
 
+## Designing a screen
+Follow this for every new screen and every visual change to an existing one, with or without Impeccable. A small fix that changes no layout skips to step 4.
+
+1. **Look first.** Run the app and take screenshots of the screen as it is: unfinished, finished and needs review.
+2. **Mock it up before any code.** One self-contained HTML file in `.impeccable/mocks/` (gitignored, because it holds the instructor's wording), with the current screen to compare. Use the longest real wording from the private pack, never short sample text, and show the same three states in light and dark.
+3. **The user approves the mockup by eye.** Say what it takes away. Build nothing until they say yes.
+4. **Build to the mockup** with the tokens in `src/styles.css` and the rules in `DESIGN.md`. One layout at a time: form, outline or list, one entry at a time, finished page.
+5. **Compare screenshots with the mockup**: the three states, light and dark, 1440, 1280, 900 and 390 wide. Look at every other screen that shares the code. Then use it with the mouse and the keyboard.
+6. **Critique and audit last**, only to catch what broke. A score is not the goal. A fix that adds an element removes another or says why it can't.
+7. **Update `DESIGN.md`** and the decisions below in the same commit.
+
+The rules that keep it clean:
+- Show each fact once on a screen. Mark what is left to do, not what is done.
+- Three text sizes: 14px interface, 16px what the person writes, 20px titles. Finished pages have their own.
+- Bold is for titles, tasks, field labels, buttons and the current item.
+- Titles start at the same place on every screen, and buttons don't move when the content changes.
+- A color always means one thing, and a letter, icon or word says it too.
+- Help stays folded until it is asked for, wherever the work is one entry at a time.
+
 ## How it fits together
 - `src/model.ts`: the project and every change to it, as pure functions, plus `parseProject`, which checks files.
 - `src/pack.ts`: the types for a course pack. `packs/*/…json` holds the steps, sections, fields, hints and finished-page layout as data. The screens hold only K/S/A and their names, “Know”/“Know how to”, and “Decision”; every other word from a course goes in its pack. Nothing validates a pack yet, so a typo in one shows up as a broken screen.
@@ -44,7 +63,9 @@ npm run build:private  # the same with the private pack; never publish it
 - **Labels are the form's field names.** The directions the form keeps in brackets after them are hints, so the finished page reads cleanly.
 - **A carried field** shows text written elsewhere and is linked on the first edit beside it.
 - **A KSA exists once** and links to every line that needs it. Its text is stored without "know" or "know how to"; `ksaLabel` adds it. This squares the slides (names of 1–5 words) with the example's "A: Know how to …".
-- **The look is the category standard**, chosen by the user on 2026-12-21 over two bolder themes: light grey menu, white surfaces, Inter, one blue. Blue means the current place or the next action, amber only “needs review”, grey “already known”. One primary button per screen, and it is the next piece of work. Colors are tokens in `src/styles.css`. The brief is `.impeccable/surfaces/src-app-tsx.md`.
+- **The look is the category standard**, chosen by the user on 2026-12-21 over two bolder themes: light grey menu, white surfaces, Inter. Blue means the current place or the next action, green “done”, amber only “needs review”, grey “already known”. Knowledge, skill and ability have a color each (violet, pink, teal), always with the letter; the user asked for these on 2026-12-22. One primary button per screen, and it is the next piece of work. Colors are tokens in `src/styles.css`. The brief is `.impeccable/surfaces/src-app-tsx.md`.
+- **A walker shows its place once**: the highlighted line. The "Line 2 of 22" menu is for narrow screens, and for drawings, which the keyboard can't reach.
+- **An existing KSA is reused by typing it.** The box suggests those of the chosen type, and adding one that exists links it.
 - **Progress is computed**, except “looked at” (`values['looked:…']`), stored when the user moves on from a line or box, because many need nothing. It is saved with `quiet`, so it never takes away an Undo offer.
 - **Ctrl+Z works from any text box** except a half-typed KSA: typing in the others changes the project, which already ends the Undo offer.
 - **A walker opens** where it was left, else at the first entry to review or finish. The place and a half-typed KSA are kept in memory only (`Memory`), not in the project.

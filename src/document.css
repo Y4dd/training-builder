@@ -9,19 +9,20 @@
 }
 .doc-bar .to-review { align-self: center; }
 .doc-bar button > span { text-decoration: underline; text-underline-offset: 0.2em; }
-.doc-ready { display: flex; align-items: center; gap: var(--s2); color: var(--muted); font-size: var(--small); font-weight: 500; }
+.doc-ready { display: flex; align-items: center; gap: var(--s2); color: var(--muted); }
+.doc-ready .icon { color: var(--done); }
 .doc-sheet { padding: var(--s3) var(--s5) 0; }
 .doc-layout { display: grid; grid-template-columns: minmax(0, 50rem); justify-content: center; gap: var(--s5); padding: var(--s5) var(--s4) 0; }
 .doc-paper {
   padding: clamp(var(--s5), 6cqi, 3.5rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg);
-  font-size: var(--h3); line-height: 1.55;
+  font-size: 1.0625rem; line-height: 1.55;
 }
 .doc-title { font-size: 1.875em; letter-spacing: -0.02em; }
 .doc-head { margin-bottom: 1.75em; }
 .doc-head > p { color: var(--muted); }
 
 html:has(.doc-bar) { scroll-padding-top: calc(var(--bar) + 5rem); }
-.doc-contents { align-self: start; font-size: var(--small); }
+.doc-contents { align-self: start; font-size: var(--ui); }
 .doc-contents h3 { font-size: inherit; }
 .doc-contents ol { padding-left: 1.75em; }
 /* Tasks and KSAs are numbered apart on the page, so one run of numbers here would not match. */
@@ -64,7 +65,7 @@ html:has(.doc-bar) { scroll-padding-top: calc(var(--bar) + 5rem); }
 .doc-unwritten { color: var(--muted); }
 .doc-review {
   padding: 0 var(--s2); border: 1px solid var(--review-line); border-radius: var(--radius); background: var(--review-tint);
-  color: var(--review); font: 600 var(--small)/1.4 var(--sans); white-space: nowrap;
+  color: var(--review); font: 600 var(--ui)/1.4 var(--sans); white-space: nowrap;
 }
 
 @container (min-width: 66rem) {

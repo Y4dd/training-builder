@@ -25,18 +25,19 @@ const lines = [a, { ...b, parent: a.id }].reduce((p, i) => m.addItem(p, i), m.bl
 const withKsa = m.addKsa(lines, a.id, 'S', 'judge a rolling boil')
 const button = (name: RegExp) => screen.getByRole('button', { name })
 const ksa = () => m.ksas(now)[0]!
+const onThisLine = () => [...document.querySelectorAll('.ksa-here .ksa-label')].map((l) => l.textContent)
 
 it('adds a KSA with Enter, clears the field and stays in it', async () => {
   const user = show(KsaDeriver, lines)
   expect(screen.getByText(/None on this line/)).toBeTruthy()
   await user.type(screen.getByLabelText('Know'), 'kettle parts{Enter}')
-  expect(screen.getByText('K: Know kettle parts')).toBeTruthy()
+  expect(onThisLine()).toEqual(['K Know kettle parts'])
   const field = screen.getByLabelText<HTMLInputElement>('Know')
   expect(field.value).toBe('')
   expect(document.activeElement).toBe(field)
-  await user.click(screen.getByLabelText('Skill'))
+  await user.click(screen.getByRole('radio', { name: 'Skill' }))
   await user.type(screen.getByLabelText('Know how to'), 'pour{Enter}')
-  expect(screen.getByText('S: Know how to pour')).toBeTruthy()
+  expect(onThisLine()).toEqual(['K Know kettle parts', 'S Know how to pour'])
 })
 
 it('moves between lines, shows what a line sits under and counts KSAs', async () => {
@@ -46,7 +47,7 @@ it('moves between lines, shows what a line sits under and counts KSAs', async ()
   const status = screen.getByText('Line 2 of 2')
   expect(status.getAttribute('role')).toBe('status')
   const title = screen.getByRole('heading', { level: 2 })
-  expect(title.textContent).toBe('1.a Fill the kettle')
+  expect(title.textContent).toBe('Fill the kettle')
   expect(within(title.parentElement!).getByText('1 Boil water')).toBeTruthy()
   expect(document.activeElement).toBe(title) // the button is gone at the last line
   expect(screen.queryByRole('button', { name: /Next line/ })).toBeNull()
@@ -56,19 +57,24 @@ it('moves between lines, shows what a line sits under and counts KSAs', async ()
 
 it('reuses a KSA, and removing it from a line keeps it', async () => {
   const user = show(KsaDeriver, withKsa) // opens at the second line, the first unfinished one
-  await user.selectOptions(screen.getByLabelText(/already have/), 'S: Know how to judge a rolling boil')
-  await user.click(button(/Use it/))
+  const offered = () => [...document.querySelectorAll('datalist option')].map((o) => o.getAttribute('value'))
+  expect(offered()).toEqual([]) // there is no knowledge yet
+  await user.click(screen.getByRole('radio', { name: 'Skill' }))
+  expect(offered()).toEqual(['judge a rolling boil'])
+  await user.type(screen.getByLabelText('Know how to'), 'judge a rolling boil{Enter}')
+  expect(screen.getByText(/this line now uses it too/)).toBeTruthy()
   expect(m.ksas(now)).toHaveLength(1)
   expect(ksa().links.map((l) => l.to)).toEqual([a.id, b.id])
   await user.click(button(/Remove from this line/))
   expect(ksa().links.map((l) => l.to)).toEqual([a.id])
 })
 
-it.each([['deriver', KsaDeriver], ['list', KsaList]])('shows a changed line in the %s until it is still right', async (_, Screen) => {
+it.each([
+  ['deriver', KsaDeriver, 'This line used to say “Boil water”.'], // what it says now is the title above
+  ['list', KsaList, 'Line 1 said “Boil water”. It now says “Heat water”.'],
+])('shows a changed line in the %s until it is still right', async (_, Screen, note) => {
   const user = show(Screen, m.setValue(withKsa, a.id, 'text', 'Heat water'))
-  expect(screen.getByText('Needs review.').parentElement!.textContent).toBe(
-    'Needs review. Line 1 said “Boil water”. It now says “Heat water”.',
-  )
+  expect(screen.getByText('Needs review.').parentElement!.textContent).toBe(`Needs review. ${note}`)
   await user.click(button(/Still right/))
   expect(screen.queryByText('Needs review.')).toBeNull()
   expect(ksa().values.text).toBe('judge a rolling boil')

@@ -7,7 +7,14 @@ colors:
   accent-ink: "light-dark(#1b45b4, #c3d4ff)"
   accent-tint: "light-dark(#e9effd, #22304f)"
   on-accent: "light-dark(#ffffff, #0b1a40)"
-  done: "light-dark(#b0c3f4, #3f5798)"
+  done: "light-dark(#1a7a46, #6fcf97)"
+  k: "light-dark(#5b3bb5, #cbb8ff)"
+  k-tint: "light-dark(#efeafb, #352c55)"
+  s: "light-dark(#a3266f, #ffafd8)"
+  s-tint: "light-dark(#fbe8f2, #4b2139)"
+  a: "light-dark(#0b6a73, #86dbe2)"
+  a-tint: "light-dark(#dff2f4, #17424a)"
+  scroll: "light-dark(#c3c7d0, #4a4d57)"
   review: "light-dark(#6b4500, #ffd68a)"
   review-tint: "light-dark(#fff2d6, #3b2d0e)"
   review-line: "light-dark(#b87a08, #a87f30)"
@@ -22,12 +29,6 @@ colors:
   muted: "light-dark(#5a5f69, #a6aab3)"
   known: "light-dark(#e1e4ea, #34373f)"
 typography:
-  headline:
-    fontFamily: "'Inter Variable', system-ui, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 600
-    lineHeight: 1.3
-    letterSpacing: "-0.015em"
   title:
     fontFamily: "'Inter Variable', system-ui, sans-serif"
     fontSize: "1.25rem"
@@ -45,12 +46,7 @@ typography:
     lineHeight: 1.5
   body:
     fontFamily: "'Inter Variable', system-ui, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 400
-    lineHeight: 1.5
-  label:
-    fontFamily: "'Inter Variable', system-ui, sans-serif"
-    fontSize: "0.8125rem"
+    fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
 rounded:
@@ -78,7 +74,7 @@ components:
     backgroundColor: "{colors.accent-tint}"
   button-quiet:
     textColor: "{colors.accent}"
-    typography: "{typography.label}"
+    typography: "{typography.body}"
     rounded: "{rounded.radius}"
     padding: "0.25rem 0.5rem"
   button-quiet-hover:
@@ -92,7 +88,7 @@ components:
   nav-item:
     textColor: "{colors.ink}"
     rounded: "{rounded.radius}"
-    padding: "0.25rem 0.5rem"
+    padding: "6px 0.75rem"
   nav-item-hover:
     backgroundColor: "{colors.hover}"
   nav-item-current:
@@ -115,11 +111,13 @@ components:
 
 # Design System: Training builder
 
+The steps for designing a screen are in `CLAUDE.md` under “Designing a screen”. Follow them before changing anything here.
+
 ## Overview
 
 **Creative North Star: "Category Standard"**
 
-This is a quiet, familiar work tool for long typing sessions. It looks like the good editors people already know: a light grey menu, white surfaces, thin lines, one typeface and one blue. The user chose this look on 2026-12-21 over two bolder themes.
+This is a quiet, familiar work tool for long typing sessions. It looks like the good editors people already know: a light grey menu, white surfaces, thin lines, one typeface and one blue for action. The user chose this look on 2026-12-21 over two bolder themes.
 
 The person's own words and the drawing are the content. The interface is a step smaller than what they write, and it stays out of the way. Color always carries a meaning, so a screen with nothing to flag is almost all neutral.
 
@@ -128,13 +126,14 @@ Light and dark come from the same tokens. Each color is one `light-dark()` pair 
 **Key Characteristics:**
 - Light grey menu, white work area, hairline dividers
 - One blue, for where you are and what to do next
-- Amber for "needs review", grey for "already known"
+- Green for done, amber for "needs review", grey for "already known"
+- A color for each type of KSA, always with its letter
 - Inter throughout, with weight and size doing the ranking
 - One primary button at most, and it is the next piece of work
 
 ## Colors
 
-Cool neutrals with one clear blue. Amber and red are status colors, not accents. The frontmatter holds the exact pairs.
+Cool neutrals with one clear blue. Every other color has one meaning. The frontmatter holds the exact pairs.
 
 ### Primary
 - **Working Blue** (`accent`): the primary button, links, the focus ring, the checked choice, the current box and the lines that touch it.
@@ -142,15 +141,21 @@ Cool neutrals with one clear blue. Amber and red are status colors, not accents.
 - **Working Blue, Text** (`accent-ink`): the current page's name in the menu.
 - **Blue Wash** (`accent-tint`): behind the current menu item, the current line or box, and a checked choice. Also the hover on secondary and quiet buttons.
 - **On Blue** (`on-accent`): text on a blue fill. It is dark in the dark theme, where the blue is light.
-- **Finished Blue** (`done`): finished ticks in the progress strip. It is paler than the current tick.
 
 ### Status
+- **Done Green** (`done`): the tick of a finished step or section. It is never a fill.
 - **Review Amber** (`review`, `review-tint`, `review-line`): text, fill and border of anything that needs review.
 - **Removal Red** (`danger`): the text of buttons that remove or replace work. It is never a fill.
 
+### Types of KSA
+A small letter on a tint, in the line list, the KSA rows, the type choice and the headings of the KSA list.
+- **Knowledge Violet** (`k`, `k-tint`)
+- **Skill Pink** (`s`, `s-tint`)
+- **Ability Teal** (`a`, `a-tint`)
+
 ### Neutral
 - **Surface** (`bg`): the work area, top bar, fields and the sheet of a finished page.
-- **Canvas** (`canvas`): behind the drawing, the line list and the sheet.
+- **Canvas** (`canvas`): behind the drawing and the sheet.
 - **Menu Grey** (`panel`): the menu, and the outline line in use.
 - **Hover Veil** (`hover`): menu items under the pointer.
 - **Hairline** (`line`): dividers and edges that only separate.
@@ -162,6 +167,8 @@ Cool neutrals with one clear blue. Amber and red are status colors, not accents.
 ### Named Rules
 **The One Blue Rule.** Blue marks the current place, the current choice, or something to act on. Do not use it as decoration or to label a type of thing.
 
+**The One Meaning Rule.** A color means the same thing everywhere, and a letter, icon or word says it too. A new color needs a new meaning.
+
 **The Amber Rule.** Amber means "needs review" and nothing else. Pair it with the flag icon or the words "Needs review".
 
 **The Pair Rule.** Every new color is a `light-dark()` token in `src/styles.css`. Printing relies on this: it switches the page to light and every color follows.
@@ -170,28 +177,28 @@ Cool neutrals with one clear blue. Amber and red are status colors, not accents.
 
 **Font:** Inter Variable, bundled with the app (with system-ui, sans-serif)
 
-**Character:** One plain, legible family. Weight 600 marks headings, labels and buttons. Everything else is 400.
+**Character:** One plain, legible family. Weight 600 marks titles, tasks, field labels, buttons and the current item. Everything else is 400.
 
 ### Hierarchy
-- **Headline** (600, 1.5rem, 1.3): the title of a screen.
-- **Title** (600, 1.25rem, 1.3): the entry being worked on, and dialog titles.
+- **Title** (600, 1.25rem, 1.3): the title of a screen, the entry being worked on, and dialog titles.
 - **Reading** (400, 1.0625rem, 1.55): the text of a finished page. Its headings are set in em, so print can scale them together.
 - **Writing** (400, 1rem, 1.5): everything the person types.
-- **Body** (400, 0.9375rem, 1.5): the interface. Field labels are the same size at 600.
-- **Label** (400 to 600, 0.8125rem): counts, status, sources and quiet buttons.
+- **Body** (400, 0.875rem, 1.5): the whole interface. Field labels are the same size at 600.
 
 ### Named Rules
+**The Three Sizes Rule.** 14px for the interface, 16px for what the person writes, 20px for titles. Only the finished page and the start page have others.
+
 **The Writer First Rule.** What the person types is at least 1rem. Labels, hints and menus around it are smaller.
 
 **The Steady Numbers Rule.** Counts and positions use tabular figures, so they don't shift as they change.
 
 ## Layout
 
-The shell is a 3.25rem top bar that stays in view, a 15.5rem menu, then the work. The menu numbers every step and opens only the current one.
+The shell is a 3.25rem top bar that stays in view, a 15.5rem menu, then the work. The menu numbers every step and opens only the current one. Every screen's title starts 2rem in and 1.75rem down.
 
 - **Forms:** one column, up to 52rem wide. Intros and hints stop at 70 characters.
-- **Guidance:** in its own column at the right when there is room, folded above the work when there isn't.
-- **One entry at a time:** the map of all entries fills the space, and the question is docked at its right (21 to 25rem). Where answers are written at length (objectives), the sides swap: a list at the left (15 to 21rem) and the writing in the wide side, up to 46rem. Below 68rem the question comes first and the map follows.
+- **Guidance:** in its own column at the right when there is room, folded above the work when there isn't. One entry at a time, it is always folded at the foot of the question.
+- **One entry at a time:** the map of all entries fills the space, and the question is docked at its right (21 to 25rem). Where answers are written at length (objectives), the sides swap: a list at the left (16 to 21rem) and the writing in the wide side, up to 46rem. Below 68rem the question comes first and the map follows.
 - **Finished pages:** a sheet up to 50rem wide on the canvas. A drawing gets up to 84rem.
 - **Spacing:** a six-step scale. Use the small steps inside a group and 1.5rem between groups.
 
@@ -204,11 +211,11 @@ A printed drawing keeps its labels at 8 points or more. It gets a larger page in
 The app is flat. Depth comes from three close greys and hairlines: menu, canvas and white surface. Only things that float over the work cast a shadow.
 
 ### Shadow Vocabulary
-- **Toast** (`box-shadow: 0 6px 20px rgb(0 0 0 / 0.18)`): the undo message.
+- **Toast** (`box-shadow: 0 6px 20px rgb(0 0 0 / 0.18)`): the undo message and the project menu.
 - **Dialog** (`box-shadow: 0 16px 48px rgb(0 0 0 / 0.25)`): the replace dialog, over a dimmed page.
 
 ### Named Rules
-**The Flat Rule.** If it sits in the page, it has no shadow. Give it a hairline or a different grey.
+**The Flat Rule.** If it sits in the page, it has no shadow. The one exception is the chosen part of the type switch, a hairline-thin one. Give it a hairline or a different grey.
 
 ## Shapes
 
@@ -226,7 +233,7 @@ Plain and clear. The label says what the button does.
 - **Primary:** blue fill. The one next piece of work.
 - **Secondary:** no fill, control-line border, ink text. Every other action.
 - **Quiet:** no border, blue text, 2rem tall. Small actions that repeat, such as those on a row. In the top bar the text is ink.
-- **Removal:** a secondary or quiet button with red text.
+- **Removal:** a secondary or quiet button with red text, or a grey × at the right of a row that turns red under the pointer.
 - **Hover / Focus:** fills change over 150ms. Focus is a 2px blue outline, 2px away. Reduced motion turns transitions off.
 - **Disabled:** 45% opacity.
 
@@ -242,13 +249,15 @@ The link to the next section is primary only when the current section is finishe
 A full-width row for each answer, at least 2.75rem tall, with a control-line border. The whole row can be clicked. The checked row gets a blue border and blue wash. A row that can't be chosen loses its strong border and says why.
 
 ### Navigation
-Steps are numbered and bold, with their sections nested under the current one. The current page has a blue wash and blue text. At the right of each item sits a count such as 3/8, a tick when it is done, or an amber flag with the number to review.
+Steps are numbered, and a green tick takes the number's place when one is done. Sections are listed under the current step, which is bold. The current page has a blue wash and blue text. At the right sits a count such as 3/8 for what is started elsewhere, or an amber flag with the number to review, which opens the first one.
+
+The project's name in the top bar opens a menu with its name to edit, “Open a project file” and “New training”.
 
 ### Review Note
-Amber border and tint, 8px corners. It opens with "Needs review.", says what the source was and what it is now, and ends in one secondary button that settles it. A smaller amber button in the menu leads to the first item to review.
+Amber border and tint, 8px corners. It opens with "Needs review.", says what the source was and, unless that is already the title above it, what it is now. It ends in one secondary button that settles it.
 
 ### Entry Walker
-This is the signature pattern. A strip of ticks shows how far along the person is: strong blue is current, pale blue is finished, amber needs review and grey is still to do. The question panel holds the entry's name, the choices or fields, and the "Next" and "Previous" buttons, which stay in view. The map beside it is the drawing or the line list, and picking anything there opens its question.
+This is the signature pattern. The screen's title and the entry's title share a line, with a count such as “10 of 22 looked at” between them. The question panel holds the entry's name and the choices or fields. "Previous" and "Next" sit in a bar at its foot and never move. The map beside it is the drawing or the line list, and picking anything there opens its question. In the list, the current line has the blue wash, a small open circle marks a line still to do, and finished lines have no mark.
 
 ### Finished Page
 A white sheet on the canvas, set for reading. A bar above it holds what is blank or needs review, then the print button. Print drops the interface and the sheet's border, and always uses the light colors.
@@ -263,7 +272,8 @@ A white sheet on the canvas, set for reading. A bar above it holds what is blank
 - **Do** check new screens in light and dark, wide and narrow.
 
 ### Don't:
-- **Don't** add a second accent color or a second typeface.
+- **Don't** add a color without a meaning, or a second typeface.
+- **Don't** show the same fact twice on a screen.
 - **Don't** use amber for errors, tips or emphasis.
 - **Don't** make the link to the next section primary while the current one is unfinished.
 - **Don't** put a shadow on anything that sits in the page.

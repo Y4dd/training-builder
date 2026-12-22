@@ -7,15 +7,15 @@ related_targets: ["src/StepDocument.tsx","src/HierarchySteps.tsx","src/Ksas.tsx"
 
 # Training builder: the whole app
 
-Mode: Operate for the editor, Read for the finished pages. Chosen by the user on 2026-12-21: Category Standard.
+Mode: Operate for the editor, Read for the finished pages. Chosen by the user on 2026-12-21: Category Standard. On 2026-12-22 the user approved a cleaner one-entry-at-a-time screen and asked for a few more colors with a meaning.
 
 ## Direction contract
 - THESIS: a quiet, familiar work tool. The person's own words and the drawing are the content; the interface stays out of the way.
-- OWN-WORLD: light grey rail, white surfaces, hairlines, one blue for the current place and the next action, amber only for "needs review", grey for "already known". Inter. 8px corners. No serif, no second accent.
+- OWN-WORLD: light grey rail, white surfaces, hairlines, blue for the current place and the next action, green for done, amber only for "needs review", grey for "already known", and a color with a letter for each type of KSA. Inter. 8px corners. No serif, no color without a meaning.
 - STORY: where am I, what is done, what is next. The menu shows progress for every step; each screen has one primary button, and it is always the next piece of work.
 - FIRST VIEWPORT: 52px top bar (name, saved, export), 248px rail with numbered steps and only the current one open, then the work. In walkers the drawing or the line list is the workspace and the question is docked at its right.
 - FORM: standard app layout, chosen over a safety card and a behaviour chart shown on the same real screen.
-- FINISH: all P1s from the 2026-12-21 critique and audit are gone, light and dark, 1440 to 320 wide, and print stays at 8pt or more.
+- FINISH: it matches the mockup the user approved, by the steps in `CLAUDE.md` under "Designing a screen". Each fact shows once. Light and dark, 1440 to 320 wide, and print stays at 8pt or more.
 
 ## Behaviour
 - A walker opens at the first unfinished entry, and comes back to where it was left, with a half-typed KSA kept.

@@ -124,7 +124,7 @@ export function Relationships({ project, update, memory, guidance, after, outlin
         </fieldset>
       )}
       {fromLines.length > 0 && (
-        <p className="muted small">Already under it, because its lines need them: {fromLines.map(nameOf).join('; ')}</p>
+        <p className="muted">Already under it, because its lines need them: {fromLines.map(nameOf).join('; ')}</p>
       )}
     </Walker>
   )

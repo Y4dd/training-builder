@@ -1,8 +1,9 @@
 import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
 import {
-  addKsa, bareKsa, find, type Item, type KsaType, ksaLabel, ksas, ksasFor, link, markReviewed, NEEDS_FIRST, OBJECTIVE, outline, type OutlineLine,
+  addKsa, bareKsa, find, type Item, type KsaType, ksaLabel, ksas, ksasFor, markReviewed, NEEDS_FIRST, OBJECTIVE, outline, type OutlineLine,
   type Project, removeItem, REQUIRED_BY, type Review, reviews, sameLink, setValue, unlink,
 } from './model'
+import { Icon, ICONS } from './Icon'
 import { isDone, markLooked } from './progress'
 import { ReviewNote } from './ReviewNote'
 import type { Update } from './useProject'
@@ -19,6 +20,11 @@ const TYPES: { type: KsaType; one: string; many: string }[] = [
 
 const prefix = (type: string | undefined) => (type === 'K' ? 'Know' : 'Know how to')
 const textOf = (item: Item) => item.values.text?.trim() || '(no text yet)'
+/** The letter of a type, in its color. */
+const Type = ({ type }: { type: string | undefined }) => <span className="ksa-type" data-type={type}>{type}</span>
+const Label = ({ ksa }: { ksa: Item }) => (
+  <p className="ksa-label"><Type type={ksa.values.type} /> <span>{prefix(ksa.values.type)} {bareKsa(ksa.values.text ?? '')}</span></p>
+)
 const count = (n: number) => `${n} KSA${n === 1 ? '' : 's'}`
 
 function ksaReviews(p: Project): Review[] {
@@ -47,13 +53,15 @@ export function mergeKsa(p: Project, keep: string, drop: string): Project {
 
 function KsaReview({ review, path, onDone }: {
   review: Review
+  /** Not given where the line itself is shown. */
   path?: string | undefined
   onDone: (e: MouseEvent<HTMLButtonElement>) => void
 }) {
   return (
     <ReviewNote
       review={review}
-      subject={`Line ${path}`}
+      subject={path ? `Line ${path}` : 'This line'}
+      shown={!path}
       gone={`This outline line was removed: “${review.was || '(no text)'}”.`}
       about={ksaLabel(review.item)}
       onDone={onDone}
@@ -71,14 +79,12 @@ export function KsaDeriver({ project, update, memory, guidance, after, outlineHr
   const { text } = draft
   const type = draft.type as KsaType
   const write = (change: Partial<typeof draft>) => setDraft((d) => (memory.draft = { ...d, ...change }))
-  const [picked, setPicked] = useState('')
   const [note, showNote] = useState('')
   /** The added space makes a screen reader say the same message twice. */
   const setNote = (text: string) => showNote((was) => (text && was === text ? `${text}\u00a0` : text))
-  const radios = useId()
+  const ids = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const field = useRef<HTMLInputElement>(null)
-  const reuse = useRef<HTMLSelectElement>(null)
 
   const removed = pending.filter((r) => r.now === null)
   const line = lines[at]
@@ -92,7 +98,7 @@ export function KsaDeriver({ project, update, memory, guidance, after, outlineHr
     <section className="ksa-orphans" aria-label="KSAs whose line was removed">
       {removed.map((r) => (
         <div key={r.item.id + r.link.to}>
-          <p className="ksa-label">{ksaLabel(r.item)}</p>
+          <Label ksa={r.item} />
           <KsaReview review={r} onDone={() => review(r)} />
         </div>
       ))}
@@ -114,8 +120,7 @@ export function KsaDeriver({ project, update, memory, guidance, after, outlineHr
     if (parent) above.unshift(parent)
   }
   const here = ksasFor(project, lineId)
-  const others = ksas(project).filter((k) => !here.includes(k))
-  const reusable = others.some((k) => k.id === picked) ? picked : ''
+  const reusable = ksas(project).filter((k) => k.values.type === type && !here.includes(k))
 
   const go = (n: number) => {
     walk.go(n)
@@ -127,10 +132,10 @@ export function KsaDeriver({ project, update, memory, guidance, after, outlineHr
     look()
     go(n)
   }
-  const counts = lines.map((l) => ksasFor(project, l.item.id).length)
+  const needs = lines.map((l) => ksasFor(project, l.item.id))
   const entries = lines.map((l, i) => {
     const flagged = pending.some((r) => r.link.to === l.item.id)
-    const n = counts[i]!
+    const n = needs[i]!.length
     return {
       id: l.item.id,
       text: `${l.path} ${textOf(l.item)}${n > 0 ? ` (${count(n)}${flagged ? ', needs review' : ''})` : ''}`,
@@ -158,7 +163,7 @@ export function KsaDeriver({ project, update, memory, guidance, after, outlineHr
       doneWord="looked at"
       entries={entries}
       walk={{ at, go, heading: title }}
-      title={`${line.path} ${textOf(line.item)}`}
+      title={textOf(line.item)}
       above={above.map((l) => <p key={l.item.id}>{l.path} {textOf(l.item)}</p>)}
       onLeave={look}
       after={after}
@@ -167,7 +172,12 @@ export function KsaDeriver({ project, update, memory, guidance, after, outlineHr
         <EntryList
           label="Lines"
           doneWord="looked at"
-          rows={lines.map((l, i) => ({ ...entries[i]!, label: textOf(l.item), number: `${l.number}.`, depth: l.depth, note: counts[i]! > 0 && count(counts[i]!) }))}
+          rows={lines.map((l, i) => ({ ...entries[i]!, label: textOf(l.item), number: `${l.number}.`, depth: l.depth, note: needs[i]!.length > 0 && (
+            <>
+              <span className="ksa-types" aria-hidden="true">{needs[i]!.map((k) => <Type key={k.id} type={k.values.type} />)}</span>
+              <span className="visually-hidden">{count(needs[i]!.length)}</span>
+            </>
+          ) }))}
           at={at}
           onGo={jump}
         />
@@ -177,85 +187,55 @@ export function KsaDeriver({ project, update, memory, guidance, after, outlineHr
 
       <section className="ksa-here">
         <h3 ref={heading} tabIndex={-1}>Knowledge, skills and abilities (KSAs)</h3>
-        {here.length === 0 && <p className="muted">None on this line. That’s normal, many lines don’t need one.</p>}
+        {here.length === 0 && <p>None on this line. That’s normal, many lines don’t need one.</p>}
         <ul className="ksa-rows">
           {here.map((k) => {
             const changed = pending.find((r) => r.item.id === k.id && r.link.to === lineId)
             return (
               <li key={k.id}>
                 <div className="ksa-row">
-                  <p className="ksa-label">{ksaLabel(k)}</p>
+                  <Label ksa={k} />
                   <button
                     type="button"
-                    className="quiet danger"
+                    className="ksa-remove"
+                    title="Remove from this line"
                     onClick={() => {
                       update((p) => unlink(p, k.id, REQUIRED_BY, lineId))
                       setNote('Removed from this line. The KSA is still in your list.')
                       heading.current?.focus()
                     }}
                   >
-                    Remove from this line<span className="visually-hidden">: {ksaLabel(k)}</span>
+                    <Icon d={ICONS.close} /><span className="visually-hidden">Remove from this line: {ksaLabel(k)}</span>
                   </button>
                 </div>
-                {changed && <KsaReview review={changed} path={line.path} onDone={() => review(changed)} />}
+                {changed && <KsaReview review={changed} onDone={() => review(changed)} />}
               </li>
             )
           })}
         </ul>
-        <p className="ksa-note muted small" role="status">{note}</p>
       </section>
 
       <form className="ksa-add" onSubmit={add}>
-        <h3>Add a KSA</h3>
         <fieldset>
-          <legend className="visually-hidden">Type</legend>
+          <legend className="visually-hidden">Type of KSA to add</legend>
           {TYPES.map((t) => (
             <label key={t.type}>
-              <input type="radio" name={radios} checked={type === t.type} onChange={() => write({ type: t.type })} />
-              {t.one}
+              <input type="radio" name={`${ids}type`} checked={type === t.type} onChange={() => write({ type: t.type })} />
+              <span aria-hidden="true"><Type type={t.type} /></span> {t.one}
             </label>
           ))}
         </fieldset>
         <div className="ksa-entry">
           <label>
             <span>{prefix(type)}</span>
-            <input ref={field} value={text} onChange={(e) => write({ text: e.target.value })} autoComplete="off" />
+            <input ref={field} value={text} list={`${ids}reuse`} onChange={(e) => write({ text: e.target.value })} autoComplete="off" />
           </label>
           <button className="button">Add</button>
         </div>
+        <datalist id={`${ids}reuse`}>{reusable.map((k) => <option key={k.id} value={bareKsa(k.values.text ?? '')} />)}</datalist>
+        <p className="muted" role="status">{note}</p>
+        {!note && reusable.length > 0 && <p className="muted">Ones you already have show up as you type.</p>}
       </form>
-
-      {others.length > 0 && (
-        <div className="ksa-entry">
-          <label>
-            <span>Or use one you already have</span>
-            <select ref={reuse} value={reusable} onChange={(e) => setPicked(e.target.value)}>
-              <option value="">Choose a KSA</option>
-              {TYPES.map((t) => {
-                const group = others.filter((k) => k.values.type === t.type)
-                return group.length > 0 && (
-                  <optgroup key={t.type} label={t.many}>
-                    {group.map((k) => <option key={k.id} value={k.id}>{ksaLabel(k)}</option>)}
-                  </optgroup>
-                )
-              })}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="button"
-            disabled={!reusable}
-            onClick={() => {
-              update((p) => link(p, reusable, REQUIRED_BY, lineId))
-              setNote('Added.')
-              const next = others.length > 1 ? reuse.current : heading.current
-              next?.focus()
-            }}
-          >
-            Use it
-          </button>
-        </div>
-      )}
     </Walker>
   )
 }
@@ -291,7 +271,7 @@ export function KsaList({ project, update, readBack }: Props & { readBack?: stri
         const group = all.filter((k) => k.values.type === type)
         return group.length > 0 && (
           <section key={type}>
-            <h2>{type}: {many} ({group.length})</h2>
+            <h2><Type type={type} /> {many} ({group.length})</h2>
             <ul className="ksa-rows">
               {group.map((k) => {
                 const text = k.values.text ?? ''
@@ -367,9 +347,9 @@ export function KsaList({ project, update, readBack }: Props & { readBack?: stri
                       />
                     ))}
                     {needs.length === 0 ? (
-                      <p className="muted small">No outline line needs this KSA now.</p>
+                      <p className="muted">No outline line needs this KSA now.</p>
                     ) : (
-                      <details className="ksa-needs small">
+                      <details className="ksa-needs">
                         <summary>Needed by {needs.length} line{needs.length === 1 ? '' : 's'}</summary>
                         <ul>{needs.map((l) => <li key={l.item.id}>{l.path} {textOf(l.item)}</li>)}</ul>
                       </details>

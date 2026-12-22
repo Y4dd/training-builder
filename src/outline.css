@@ -31,7 +31,7 @@
 .outline-actions .quiet:not(:hover, :focus-visible) { color: var(--muted); }
 .outline-tools > .outline-kind {
   width: 6rem; min-height: 2rem; padding: 0 var(--s1); border-color: transparent; background: none;
-  color: var(--muted); font-size: var(--small);
+  color: var(--muted); font-size: var(--ui);
 }
 .outline-tools > .outline-kind:hover { border-color: var(--field-line); }
 [data-kind='decision'] .outline-kind { background: var(--accent-tint); color: var(--accent); font-weight: 600; }

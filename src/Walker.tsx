@@ -40,7 +40,7 @@ export function Empty({ href, label = 'Write the outline', children }: { href: s
   )
 }
 
-export type Row = Entry & { label: string; number: string; depth?: number; note?: string | false }
+export type Row = Entry & { label: string; number: string; depth?: number; note?: ReactNode }
 
 /** Every entry, as a list to jump around in. One stop for the keyboard, with the arrow keys inside it. */
 export function EntryList({ label, doneWord, rows, at, onGo }: {
@@ -73,11 +73,11 @@ export function EntryList({ label, doneWord, rows, at, onGo }: {
           >
             <span className="number">{r.number}</span>
             <span>{r.label}</span>
-            <span className={r.flagged ? 'state is-flagged' : 'state'}>
+            <span className="state">
               {r.note}
               {r.flagged
                 ? <><Icon d={ICONS.flag} /><span className="visually-hidden">needs review</span></>
-                : r.done && <><Icon d={ICONS.check} /><span className="visually-hidden">{doneWord}</span></>}
+                : !r.done && <><i className="todo" /><span className="visually-hidden">not {doneWord} yet</span></>}
             </span>
           </button>
         </li>
@@ -85,8 +85,6 @@ export function EntryList({ label, doneWord, rows, at, onGo }: {
     </ol>
   )
 }
-
-const MOST_TICKS = 40
 
 /** A question about one entry at a time, with `side` as the map of all of them. */
 export function Walker({ noun, doneWord, entries, walk, title, above, onLeave, after, guidance, side, children }: {
@@ -110,7 +108,7 @@ export function Walker({ noun, doneWord, entries, walk, title, above, onLeave, a
     walk.go(n)
   }
 
-  // "Next" becomes a link at the last entry, which would drop the keyboard's place.
+  // "Next" becomes a link at the last entry and "Previous" goes at the first, which would drop the keyboard's place.
   const before = useRef(at)
   const where = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -127,27 +125,24 @@ export function Walker({ noun, doneWord, entries, walk, title, above, onLeave, a
   const one = noun.replace(/[A-Z][a-z]+/g, (word) => word.toLowerCase()) // KSA stays as it is
   return (
     <>
-      <div className="walk-progress">
-        <p>{done} of {entries.length} {doneWord}</p>
-        <span className="walk-ticks" aria-hidden="true">
-          {entries.length > MOST_TICKS
-            ? <><i className="is-done" style={{ flex: done }} /><i style={{ flex: entries.length - done }} /></>
-            : entries.map((e, i) => <i key={e.id} className={`${i === at ? 'is-now ' : ''}${e.flagged ? 'is-flagged' : e.done ? 'is-done' : ''}`} />)}
-        </span>
-      </div>
-      <div className="ask">
-        <div className="walk-where" ref={where}>
-          <p role="status">{noun} {at + 1} of {entries.length}<span className="visually-hidden">: {title}</span></p>
-          <select aria-label={`Go to ${one}`} value={entries[at]!.id} onChange={(e) => go(entries.findIndex((o) => o.id === e.target.value))}>
-            {entries.map((o) => <option key={o.id} value={o.id}>{o.text}</option>)}
-          </select>
+      <p className="walk-progress">{done} of {entries.length} {doneWord}</p>
+      <div className="ask ask-walk">
+        <div className="ask-work">
+          <div className="walk-where" ref={where}>
+            <p role="status">{noun} {at + 1} of {entries.length}<span className="visually-hidden">: {title}</span></p>
+            <select aria-label={`Go to ${one}`} value={entries[at]!.id} onChange={(e) => go(entries.findIndex((o) => o.id === e.target.value))}>
+              {entries.map((o) => <option key={o.id} value={o.id}>{o.text}</option>)}
+            </select>
+          </div>
+          <div className="walk-title">
+            {above}
+            <h2 ref={heading} tabIndex={-1}>{title}</h2>
+          </div>
+          {children}
+          {guidance && <div className="walk-guidance">{guidance}</div>}
         </div>
-        <div className="walk-title">
-          {above}
-          <h2 ref={heading} tabIndex={-1}>{title}</h2>
-        </div>
-        {children}
         <div className="walk-go">
+          {at > 0 && <button type="button" className="quiet" onClick={() => go(at - 1)}>Previous</button>}
           {/* Keyed apart, so pressing Enter again at the last entry can't jump back to an earlier one. */}
           {!last ? <button key="next" type="button" className="primary" onClick={() => go(at + 1)}>Next {one}</button>
             : open >= 0 && <button key="open" type="button" className="primary" onClick={() => go(open)}>Go to an unfinished {one}</button>}
@@ -156,10 +151,7 @@ export function Walker({ noun, doneWord, entries, walk, title, above, onLeave, a
               Next: {after.section ? after.title : 'finished page'}
             </a>
           )}
-          {/* aria-disabled, not disabled: a button that goes disabled under the keyboard loses focus. */}
-          <button type="button" className="button" aria-disabled={at === 0} onClick={() => go(at - 1)}>Previous</button>
         </div>
-        {guidance}
       </div>
       <div className="walk-side">{side}</div>
     </>

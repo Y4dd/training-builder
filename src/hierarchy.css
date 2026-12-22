@@ -1,7 +1,7 @@
 .hierarchy { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .hierarchy > .hierarchy-scroll { flex: 1; min-height: 0; }
 /* A row of its own, so it never covers a box. */
-.hierarchy-fit { align-self: flex-end; min-height: 2.25rem; margin: var(--s3) var(--s5) 0; font-size: var(--small); }
+.hierarchy-fit { align-self: flex-end; min-height: 2.25rem; margin: var(--s3) var(--s5) 0; font-size: var(--ui); }
 .walk-side .is-fit svg { height: 100%; }
 .doc-hierarchy .hierarchy-fit { align-self: flex-start; margin: 0 0 var(--s3); }
 .hierarchy-scroll { display: grid; height: 100%; overflow: auto; scrollbar-width: thin; padding: var(--s4) var(--s5); }
@@ -26,7 +26,7 @@
 .hierarchy-line path { stroke: var(--ink); stroke-width: 2; }
 .hierarchy .hierarchy-line text { font-weight: 600; }
 
-.hierarchy-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); padding: var(--s2) var(--s5); color: var(--muted); font-size: var(--small); }
+.hierarchy-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); padding: var(--s2) var(--s5); color: var(--muted); font-size: var(--ui); }
 .hierarchy-key span { display: flex; align-items: center; gap: var(--s2); }
 .hierarchy-key i { width: 18px; height: 12px; border: 1px solid var(--field-line); border-radius: 3px; background: var(--bg); }
 .hierarchy-key .is-known { background: var(--known); }

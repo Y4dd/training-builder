@@ -159,7 +159,7 @@ export function App() {
           <OpenFile onFile={openFile} />
           <button className="button" onClick={() => start(sampleProject(packs[0]!.id))}>Look at a sample</button>
         </div>
-        <p className="muted small">Your work stays in this browser. Export it to keep a copy or move it.</p>
+        <p className="muted">Your work stays in this browser. Export it to keep a copy or move it.</p>
       </main>
     )
   }
@@ -169,17 +169,19 @@ export function App() {
       <button className="button skip no-print" onClick={focusTitle}>Skip to the work</button>
       <header className="bar no-print">
         <span className="bar-brand">Training builder</span>
-        <label className="bar-name">
-          <span className="visually-hidden">Project name</span>
-          <input value={project.name} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} />
-          <Icon d={ICONS.pen} />
-        </label>
-        {!problem && <span className="bar-saved"><Icon d={ICONS.check} /> <span>Saved in this browser</span></span>}
-        <div className="bar-actions">
-          <button className="quiet" onClick={() => download(project)}>Export</button>
-          <OpenFile quiet onFile={openFile} />
-          <button className="quiet" onClick={() => setWaiting(newProject())}>New</button>
+        <button className="quiet bar-project" popoverTarget="project-menu">
+          <span>{project.name || 'Untitled training'}</span><Icon d={ICONS.down} />
+        </button>
+        <div className="project-menu" id="project-menu" popover="auto">
+          <label>
+            <span>Project name</span>
+            <input value={project.name} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} />
+          </label>
+          <OpenFile menu="project-menu" onFile={openFile} />
+          <button className="quiet" popoverTarget="project-menu" popoverTargetAction="hide" onClick={() => setWaiting(newProject())}>New training</button>
         </div>
+        {!problem && <p className="bar-saved">Saved<span> in this browser</span></p>}
+        <button className="quiet" onClick={() => download(project)}>Export</button>
       </header>
       {notices}
       <Workspace key={single(project, 'performance')?.id} project={project} update={update} />
@@ -223,12 +225,17 @@ export function App() {
   )
 }
 
-function OpenFile({ onFile, quiet }: { onFile: (file: File) => void; quiet?: boolean }) {
+/** `menu` is the menu it sits in, which closes first. */
+function OpenFile({ onFile, menu }: { onFile: (file: File) => void; menu?: string }) {
   const input = useRef<HTMLInputElement>(null)
   return (
     <>
-      <button className={quiet ? 'quiet' : 'button'} onClick={() => input.current!.click()}>
-        {quiet ? 'Import' : 'Open a project file'}
+      <button
+        className={menu ? 'quiet' : 'button'}
+        {...(menu && { popoverTarget: menu, popoverTargetAction: 'hide' })}
+        onClick={() => input.current!.click()}
+      >
+        Open a project file
       </button>
       <input
         ref={input}
@@ -310,6 +317,12 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
     && (section.type === 'ksaList' ? ksas(project).length > 0 : !count || isComplete(count))
   const current = (page: Page) => (page.href === href ? 'page' : undefined)
 
+  const openFirst = (s: StepDef) => {
+    const places = flagged.flatMap((r) => placeOf(pages, r) ?? []).filter(({ page }) => page.step === s)
+    const first = places.sort((a, b) => pages.indexOf(a.page) - pages.indexOf(b.page))[0]
+    if (first) openAt(first.page, first.id)
+  }
+
   const steps = (
     <ol className="steps">
       {pack.steps.map((s, n) => {
@@ -320,12 +333,15 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
         return (
           <li key={s.id}>
             <a href={mine[0]!.href} aria-current={s === step ? 'step' : undefined}>
-              <span className="steps-number" aria-hidden="true">{n + 1}</span>
+              <Mark done={isComplete(total) && !review}>{n + 1}</Mark>
               <span className="steps-title">{s.title}</span>
-              {review > 0
-                ? <span className="steps-review"><Icon d={ICONS.flag} />{review}<span className="visually-hidden"> to review</span></span>
-                : <Progress count={total} />}
+              {s !== step && !review && <Progress count={total} />}
             </a>
+            {review > 0 && (
+              <button className="steps-review" onClick={() => openFirst(s)}>
+                <Icon d={ICONS.flag} />{review}<span className="visually-hidden"> to review in {s.title}</span>
+              </button>
+            )}
             {s === step && (
               <ul>
                 {mine.map((p) => {
@@ -333,9 +349,9 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
                   return (
                     <li key={p.href}>
                       <a href={p.href} aria-current={current(p)}>
-                        {!p.section && <Icon d={ICONS.page} />}
-                        <span className="steps-name">{p.title}</span>
-                        {c && <Progress count={c} started={total.done > 0} />}
+                        <Mark done={!!c && isComplete(c)}>{!p.section && <Icon d={ICONS.page} />}</Mark>
+                        <span>{p.title}</span>
+                        {c && p.href !== href && <Progress count={c} started={total.done > 0} />}
                       </a>
                     </li>
                   )
@@ -347,15 +363,8 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
       })}
     </ol>
   )
-  const first = flagged.flatMap((r) => placeOf(pages, r) ?? []).sort((a, b) => pages.indexOf(a.page) - pages.indexOf(b.page))[0]
-  const review = first && (
-    <button className="to-review" onClick={() => openAt(first.page, first.id)}>
-      <Icon d={ICONS.flag} /> {toReview} to review
-    </button>
-  )
-
   const walk = section && ['ksas', 'relationships', 'prerequisites', 'objectives'].includes(section.type)
-  const guidance = section && <Hints key={href} hints={hintsFor(section)} beside={section.type === 'outline' ? '96rem' : '75rem'} />
+  const guidance = section && <Hints key={href} hints={hintsFor(section)} beside={walk ? undefined : section.type === 'outline' ? '96rem' : '75rem'} />
   const body = section && (
     <SectionBody
       key={`${href} ${visit}`}
@@ -370,13 +379,13 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
   )
   return (
     <div className="workspace">
-      <nav className="side no-print" aria-label="Steps">{steps}{review}</nav>
+      <nav className="side no-print" aria-label="Steps">{steps}</nav>
       <details className="side-narrow no-print" key={`${href} ${visit}`}>
         <summary>
           {step.title}: {title}
           {toReview > 0 && <> <span className="steps-review">{toReview} to review</span></>}
         </summary>
-        <nav aria-label="All steps">{steps}{review}</nav>
+        <nav aria-label="All steps">{steps}</nav>
       </details>
       <main className={walk ? `walk walk-${section.type}` : section ? `page page-${section.type}` : 'reading'}>
         {section ? (
@@ -417,10 +426,16 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
   )
 }
 
-/** Nothing before the step is started, a tick at the end, and how many in between. */
+/** A tick once it is done, and until then its number or icon. */
+function Mark({ done, children }: { done: boolean; children: ReactNode }) {
+  return done
+    ? <span className="steps-number is-done"><Icon d={ICONS.check} /><span className="visually-hidden">done</span></span>
+    : <span className="steps-number" aria-hidden="true">{children}</span>
+}
+
+/** How many are done, for what is started and not finished. */
 function Progress({ count, started }: { count: Count; started?: boolean }) {
-  if (isComplete(count)) return <><Icon d={ICONS.check} /><span className="visually-hidden">done</span></>
-  if (!count.done && !started) return null
+  if (isComplete(count) || (!count.done && !started)) return null
   return (
     <span className="steps-count">
       <span aria-hidden="true">{count.done}/{count.total}</span>
@@ -533,9 +548,9 @@ function FormSection({ section, item, project, update, pages }: {
   )
 }
 
-function Hints({ hints, beside }: { hints: Hint[]; beside: string }) {
-  // Beside the work when there is room, folded above it when there isn't.
-  const [open] = useState(() => window.matchMedia?.(`(min-width: ${beside})`).matches ?? false)
+function Hints({ hints, beside }: { hints: Hint[]; beside: string | undefined }) {
+  // Beside the work when there is room, folded when there isn't. One entry at a time never has it.
+  const [open] = useState(() => beside !== undefined && window.matchMedia?.(`(min-width: ${beside})`).matches)
   if (!hints.length) return null
   return (
     <details className="hints" open={open}>

@@ -220,7 +220,7 @@ export function StepDocument({ project, step, onEdit, onReview }: {
         <button className={left.length > 0 ? 'button' : 'primary'} onClick={() => window.print()}><Icon d={ICONS.print} /> Print or save as PDF</button>
       </div>
       {sheet && Math.max(...sheet.page) > 11 && (
-        <p className="doc-sheet muted small no-print">
+        <p className="doc-sheet muted no-print">
           This drawing is too big to read on a letter page, so it prints on a {sheet.page.map((n) => Math.ceil(n * 10) / 10).join(' by ')} inch one.
         </p>
       )}

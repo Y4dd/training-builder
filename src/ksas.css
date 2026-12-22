@@ -1,30 +1,51 @@
 .ksa { display: grid; gap: var(--s5); min-width: 0; overflow-wrap: anywhere; }
 .ksa > *, .ksa section > * { min-width: 0; }
 .ksa section, .ksa-here { display: grid; gap: var(--s2); }
-.ksa h2 { font-size: var(--h2); }
-:is(.ksa-here, .ksa-add) h3 { font-size: var(--body); }
+.ksa h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--write); }
 .ksa ul, .ksa-rows { list-style: none; padding: 0; }
-:is(.ksa, .ksa-entry) label > span { color: var(--muted); font-size: var(--small); }
+.ksa label > span { color: var(--muted); }
 
-.ksa-label { font-weight: 600; }
+/* Knowledge, skill or ability: a letter, and a color of its own. */
+.ksa-type {
+  flex: none; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 4px;
+  background: var(--k-tint); color: var(--k); font-size: 0.75rem; font-weight: 600; line-height: 1;
+}
+.ksa-type[data-type='S'] { background: var(--s-tint); color: var(--s); }
+.ksa-type[data-type='A'] { background: var(--a-tint); color: var(--a); }
+.ksa-types { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s1); }
+
+.ksa-label { display: flex; align-items: baseline; gap: var(--s2); min-width: 0; font-size: var(--write); }
 .ksa-orphans, .ksa-orphans > div { display: grid; gap: var(--s2); }
 
-.ksa-rows > li { display: grid; gap: var(--s2); padding-block: var(--s3); border-top: 1px solid var(--line); }
-.ksa-here .ksa-rows > li { padding-block: var(--s2); }
-.ksa-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s3); }
-.ksa-row .quiet, .ksa-edit .quiet { margin-inline: calc(-1 * var(--s2)); }
-/* Holds its line while empty, so a message doesn't push the form down. */
-.ksa-note { min-height: 1.5em; }
+.ksa .ksa-rows > li { display: grid; gap: var(--s2); padding-block: var(--s3); border-top: 1px solid var(--line); }
+.ksa-here { gap: var(--s1); }
+.ksa-here h3 { color: var(--muted); font-size: var(--ui); font-weight: 400; }
+.ksa-here .ksa-rows > li { display: grid; gap: var(--s2); padding-block: 6px; }
+.ksa-row { display: flex; align-items: start; justify-content: space-between; gap: var(--s2); }
+.ksa-remove {
+  flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; margin: -0.25rem -0.5rem -0.25rem 0; padding: 0; border: 0;
+  border-radius: 6px; background: none; color: var(--muted); cursor: pointer;
+}
+.ksa-remove:hover { background: var(--hover); color: var(--danger); }
 
-.ksa-add { display: grid; gap: var(--s2); padding-top: var(--s4); border-top: 1px solid var(--line); }
-.ksa-add fieldset { display: flex; flex-wrap: wrap; gap: 0 var(--s5); min-width: 0; margin: 0; padding: 0; border: 0; }
-.ksa-add fieldset label { display: inline-flex; align-items: center; gap: var(--s2); min-height: 2rem; cursor: pointer; }
-@media (pointer: coarse) { .ksa-add fieldset label { min-height: 2.75rem; } }
-.ksa-entry { display: flex; align-items: end; gap: var(--s2); }
-.ksa-entry label { flex: 1; min-width: 0; }
+.ksa-add { display: grid; gap: var(--s2); }
+.ksa-add fieldset { display: grid; grid-template-columns: repeat(3, 1fr); min-width: 0; margin: 0; padding: 3px; border: 0; border-radius: var(--radius); background: var(--panel); }
+.ksa-add fieldset label {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 2rem; border-radius: 6px; color: var(--muted); cursor: pointer;
+}
+.ksa-add fieldset label:has(:checked) { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.14); }
+.ksa-add fieldset label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ksa-add fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+/* The words before the box are part of the sentence being written, so they sit inside it. */
+.ksa-entry { display: flex; gap: var(--s2); }
+.ksa-entry label { flex: 1; min-width: 0; display: flex; align-items: center; border: 1px solid var(--field-line); border-radius: var(--radius); font-size: var(--write); cursor: text; }
+.ksa-entry label:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); }
+.ksa-entry label > span { flex: none; padding-left: var(--s3); }
+.ksa-entry label > input { min-width: 0; padding-left: 0.3rem; border: 0; background: none; outline: none; }
+@media (pointer: coarse) { .ksa-add fieldset label { min-height: 2.75rem; } .ksa-remove { width: 2.75rem; height: 2.75rem; margin-block: -0.625rem; } }
 
 .ksa-edit { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s2) var(--s3); }
-.ksa-edit .quiet { min-height: 2.5rem; }
+.ksa-edit .quiet { min-height: 2.5rem; margin-inline: calc(-1 * var(--s2)); }
 .ksa-text { flex: 1 1 18rem; min-width: 0; }
 .ksa-text textarea { display: block; min-height: 0; }
 .ksa-same { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }

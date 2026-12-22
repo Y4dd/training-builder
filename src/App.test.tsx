@@ -159,7 +159,7 @@ it('sets what comes first, blocks a loop, and shows the review where it can be s
   await go(/^objectives/i, /each task/i)
   await user.selectOptions(main().getByLabelText('Go to task'), 'Remove the plant gently (needs review)')
   await user.click(main().getByRole('button', { name: /still right/i }))
-  await user.click(nav().getByRole('button', { name: /1 to review/ })) // the KSA trained within it
+  await user.click(nav().getByRole('button', { name: /to review in Objectives/ })) // the KSA trained within it
   expect(main().getByRole('heading', { level: 2 }).textContent).toBe('A: Know how to judge resistance by feel')
   await user.click(main().getByRole('button', { name: /still right/i }))
   expect(screen.queryByText(/to review/)).toBeNull()
@@ -185,7 +185,7 @@ it('opens the box behind a review, and comes back to where a walk was left', asy
   render(<App />)
   await go(/^task analysis/i, /task outline/i)
   await user.type(main().getByDisplayValue('Remove the plant'), ' gently')
-  await user.click(nav().getByRole('button', { name: /4 to review/ }))
+  await user.click(nav().getByRole('button', { name: /to review in Learning hierarchy/ }))
   expect(await main().findByRole('heading', { level: 1, name: 'What comes first' })).toBeTruthy()
   expect(main().getByRole('heading', { level: 2 }).textContent).toBe('Repot the plant')
 
