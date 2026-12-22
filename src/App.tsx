@@ -467,7 +467,7 @@ function SectionBody({ section, project, update, pages, memory, guidance, after 
     case 'ksas':
       return <KsaDeriver {...walk} />
     case 'ksaList':
-      return <KsaList project={project} update={update} readBack={section.readBack} />
+      return <KsaList project={project} update={update} />
     case 'relationships':
       return <Relationships {...walk} />
     case 'prerequisites': {

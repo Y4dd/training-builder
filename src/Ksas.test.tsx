@@ -119,17 +119,55 @@ it('asks for the outline first when it is empty', () => {
 })
 
 it('edits, retypes and removes a KSA in the list', async () => {
-  const user = show((p) => <KsaList {...p} readBack="Can they “{text}”?" />, withKsa)
-  expect(screen.getByText('Can they “judge a rolling boil”?')).toBeTruthy()
+  const user = show(KsaList, withKsa)
   await user.type(screen.getByLabelText('Know how to'), ' safely')
   expect(ksa().values.text).toBe('judge a rolling boil safely')
   await user.selectOptions(screen.getByLabelText('Type'), 'Knowledge')
   expect(ksa().values.type).toBe('K')
   expect(document.activeElement).toBe(screen.getByLabelText('Type'))
-  expect(screen.queryByText(/Does this read well/)).toBeNull()
   await user.click(button(/Remove/))
   expect(m.ksas(now)).toEqual([])
-  expect(screen.getByText(/No KSAs yet/)).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByText(/No KSAs yet/))
+})
+
+it('changes the type with the keyboard and stays on the menu', async () => {
+  const user = show(KsaList, m.addKsa(withKsa, b.id, 'K', 'fill marks'))
+  await user.click(screen.getByLabelText('Know how to'))
+  await user.tab()
+  const menu = document.activeElement as HTMLSelectElement
+  expect(menu.value).toBe('S')
+  expect(menu.closest('li')!.dataset.used).toBe('true') // narrow screens show the menu only then
+  await user.selectOptions(menu, 'K')
+  const moved = document.activeElement as HTMLSelectElement
+  expect(moved.id).toBe(menu.id)
+  expect(moved.isConnected && moved.value).toBe('K')
+  await user.tab()
+  expect(document.activeElement).toBe(button(/^Remove.*judge a rolling boil/))
+})
+
+it('moves to a neighbor after a removal, in the next group if need be', async () => {
+  const user = show(KsaList, m.addKsa(m.addKsa(withKsa, a.id, 'K', 'kettle parts'), a.id, 'K', 'fill marks'))
+  const onRow = () => document.activeElement!.querySelector('textarea')?.value
+  await user.click(button(/^Remove.*fill marks/))
+  expect(onRow()).toBe('judge a rolling boil')
+  await user.click(button(/^Remove.*judge/))
+  expect(onRow()).toBe('kettle parts')
+})
+
+it('opens the lines that need a KSA, and marks one with no text', async () => {
+  const user = show(KsaList, m.addKsa(m.addKsa(withKsa, b.id, 'S', 'judge a rolling boil'), b.id, 'K', 'fill marks'))
+  const lines = button(/^2 lines/)
+  expect(lines.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByText('1.a Fill the kettle')).toBeNull()
+  await user.click(lines)
+  expect(lines.getAttribute('aria-expanded')).toBe('true')
+  expect(screen.getByText('1 Boil water')).toBeTruthy()
+  expect(screen.getByText('1.a Fill the kettle')).toBeTruthy()
+  await user.click(lines)
+  expect(screen.queryByText('1.a Fill the kettle')).toBeNull()
+  await user.clear(screen.getByLabelText('Know'))
+  expect(screen.getByText('Not written yet')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^1 line/ })).toBeNull()
 })
 
 it('merges two KSAs edited into the same one', async () => {
@@ -137,10 +175,20 @@ it('merges two KSAs edited into the same one', async () => {
   const field = screen.getAllByLabelText('Know how to')[1]!
   await user.clear(field)
   await user.type(field, 'Judge a rolling boil')
-  await user.click(screen.getAllByRole('button', { name: /Merge them/ })[0]!)
-  expect(m.ksas(now)).toHaveLength(1)
+  const [first, later] = m.ksas(now)
+  expect(within(screen.getByText(/looks the same/).closest('li')!).getByRole('textbox').id).toBe(`ksa-${later!.id}`)
+  await user.click(button(/Merge them/))
+  expect(m.ksas(now).map((k) => k.id)).toEqual([first!.id])
+  expect(document.activeElement!.querySelector('textarea')!.id).toBe(`ksa-${first!.id}`)
   expect(ksa().links.map((l) => l.to)).toEqual([a.id, b.id])
   expect(screen.queryByText(/looks the same/)).toBeNull()
+})
+
+it('offers one merge for three of the same', async () => {
+  const same = ['Pour', 'pour', 'POUR'].map((text) => m.newItem('ksa', { type: 'S', text }))
+  const user = show(KsaList, same.reduce((p, k) => m.addItem(p, k), lines))
+  await user.click(button(/Merge them/))
+  expect(m.ksas(now).map((k) => k.values.text)).toEqual(['Pour'])
 })
 
 it('mergeKsa keeps what was seen and repoints links from other items', () => {
