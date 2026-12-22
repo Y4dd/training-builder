@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { direct, enteringOf, members, nameOf, needs } from './hierarchy'
+import { LetteredName } from './KsaType'
 import { layout } from './layout'
 import { find, type Project } from './model'
 import type { LineLabels } from './pack'
@@ -85,7 +86,7 @@ export function HierarchyDrawing({ project, line, current, flagged, onPick }: {
             >
               <rect x={b.x} y={b.y} width={b.width} height={b.height} rx={4} />
               <text textAnchor="middle" x={b.x + b.width / 2} y={b.y + b.height / 2 - (b.lines.length - 1) * 8.5 + 5}>
-                {b.lines.map((text, i) => <tspan key={i} x={b.x + b.width / 2} dy={i ? 17 : 0}>{text}</tspan>)}
+                {b.lines.map((text, i) => <tspan key={i} x={b.x + b.width / 2} dy={i ? 17 : 0}>{i ? text : <LetteredName item={find(project, b.id)!} text={text} as="tspan" />}</tspan>)}
               </text>
             </g>
           ))}

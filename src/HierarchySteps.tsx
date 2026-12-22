@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { allBefore, bottomUp, decide, enteringOf, members, nameOf, needs, setNeedsFirst } from './hierarchy'
 import { HierarchyDrawing } from './HierarchyDrawing'
+import { TiledName } from './KsaType'
 import { ENTERING, find, markReviewed, NEEDS_FIRST, reviews, setValue, single, type Entering, type Item, type Project, type Review } from './model'
 import type { FieldDef, LineLabels, Section } from './pack'
 import { isDone, lacksNote, markLooked } from './progress'
@@ -72,6 +73,7 @@ export function Relationships({ project, update, memory, guidance, after, outlin
       }))}
       walk={walk}
       title={nameOf(item)}
+      name={<TiledName item={item} />}
       onLeave={look}
       after={after}
       guidance={guidance}
@@ -117,14 +119,17 @@ export function Relationships({ project, update, memory, guidance, after, outlin
                   disabled={loop && !chosen.includes(o.id)}
                   onChange={(e) => update((p) => setNeedsFirst(p, item.id, o.id, e.target.checked))}
                 />
-                <span>{nameOf(o)}{loop && <span className="muted"> (comes after this one)</span>}</span>
+                <TiledName item={o}>{loop && <span className="muted"> (comes after this one)</span>}</TiledName>
               </label>
             )
           })}
         </fieldset>
       )}
       {fromLines.length > 0 && (
-        <p className="muted">Already under it, because its lines need them: {fromLines.map(nameOf).join('; ')}</p>
+        <div className="under">
+          <p>Already under it, because its lines need them:</p>
+          <ul>{fromLines.map((k) => <li key={k.id}><TiledName item={k} /></li>)}</ul>
+        </div>
       )}
     </Walker>
   )
@@ -167,6 +172,7 @@ export function Prerequisites({ section, project, update, basis, from, memory, g
       }))}
       walk={walk}
       title={nameOf(item)}
+      name={<TiledName item={item} />}
       after={after}
       guidance={(
         <>

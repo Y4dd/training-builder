@@ -162,7 +162,8 @@ it('sets what comes first, blocks a loop, and shows the review where it can be s
   await user.selectOptions(main().getByLabelText('Go to task'), 'Remove the plant gently (needs review)')
   await user.click(main().getByRole('button', { name: /still right/i }))
   await user.click(nav().getByRole('button', { name: /to review in Objectives/ })) // the KSA trained within it
-  expect(main().getByRole('heading', { level: 2 }).textContent).toBe('A: Know how to judge resistance by feel')
+  const title = main().getByRole('heading', { level: 2, name: 'A Know how to judge resistance by feel' })
+  expect(title.querySelector<HTMLElement>('.ksa-type')!.dataset.type).toBe('A')
   await user.click(main().getByRole('button', { name: /still right/i }))
   expect(screen.queryByText(/to review/)).toBeNull()
 })
@@ -177,7 +178,7 @@ it('decides prerequisites with the T-Pop beside them, and shows them on the fini
   await user.click(main().getByRole('radio', { name: /^Some of it/ }))
   await user.type(main().getByLabelText(/What do they know/), 'Smell, not color')
   location.hash = '#/prerequisites'
-  expect(await main().findByText('K: Know signs of root rot (some of it)')).toBeTruthy()
+  expect(await main().findByText((_, el) => el!.matches('dt') && el!.textContent === 'K: Know signs of root rot (some of it)')).toBeTruthy()
   expect(main().getByText('Smell, not color')).toBeTruthy()
 })
 

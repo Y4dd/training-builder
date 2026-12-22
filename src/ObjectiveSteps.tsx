@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { enteringOf, nameOf } from './hierarchy'
 import { Field, Groups, Tip } from './Field'
+import { TiledName } from './KsaType'
 import { childrenOf, markReviewed, OBJECTIVE, removeItem, reviews, type Item, type Project } from './model'
 import {
   gapsIn, objectiveOf, objectiveValues, setTraining, setWithin, strays, targets, tasksNeeding, tasksWithin, writeObjective,
@@ -68,7 +69,7 @@ export function Objectives({ section, project, update, source, memory, guidance,
   const entries = items.map((i, n) => ({
     id: i.id,
     text: nameOf(i) + (flagged.has(i.id) ? ' (needs review)' : done(i) ? '' : ' (not finished)'),
-    label: nameOf(i),
+    label: <TiledName item={i} />,
     number: `${n + 1}.`,
     done: done(i),
     flagged: flagged.has(i.id),
@@ -80,6 +81,7 @@ export function Objectives({ section, project, update, source, memory, guidance,
       entries={entries}
       walk={walk}
       title={nameOf(item)}
+      name={<TiledName item={item} />}
       after={after}
       guidance={guidance}
       side={<EntryList label={section.title} doneWord="written" rows={entries} at={walk.at} onGo={go} />}

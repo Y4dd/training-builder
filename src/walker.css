@@ -15,6 +15,7 @@
 .walk-where select { min-height: 2rem; padding: var(--s1) var(--s2); border-color: var(--line); color: var(--ink); font-size: var(--ui); text-overflow: ellipsis; }
 .walk-title { display: grid; gap: var(--s1); }
 .walk-title h2 { font-size: var(--title); letter-spacing: -0.01em; text-wrap: pretty; }
+.walk-title .ksa-type { width: 1.5rem; height: 1.5rem; font-size: var(--ui); }
 .walk-title > p { color: var(--muted); }
 
 .choices { display: grid; gap: var(--s2); min-width: 0; margin: 0; padding: 0; border: 0; }
