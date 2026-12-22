@@ -5,6 +5,11 @@ export function Source({ hint }: { hint: Hint }) {
   return <cite className="source">{hint.source}</cite>
 }
 
+/** Advice on an answer that is already written. */
+export function Tip({ id, children }: { id?: string; children: ReactNode }) {
+  return <p id={id} className="field-problem">{children}</p>
+}
+
 /** Fields in order, with each run that shares a group under its heading. */
 export function Groups({ fields, children }: { fields: FieldDef[]; children: (field: FieldDef) => ReactNode }) {
   return grouped(fields).map((run) => run.group
@@ -49,7 +54,7 @@ export function Field({ field, value, problem = problemWith(field, value), onCha
       ) : (
         <input {...props} onChange={(e) => onChange(e.target.value)} />
       )}
-      {problem && <p id={`${id}-problem`} className="field-problem">{problem}</p>}
+      {problem && <Tip id={`${id}-problem`}>{problem}</Tip>}
     </div>
   )
 }

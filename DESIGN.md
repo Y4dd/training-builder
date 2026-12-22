@@ -215,7 +215,7 @@ The app is flat. Depth comes from three close greys and hairlines: menu, canvas 
 - **Dialog** (`box-shadow: 0 16px 48px rgb(0 0 0 / 0.25)`): the replace dialog, over a dimmed page.
 
 ### Named Rules
-**The Flat Rule.** If it sits in the page, it has no shadow. The one exception is the chosen part of the type switch, a hairline-thin one. Give it a hairline or a different grey.
+**The Flat Rule.** If it sits in the page, it has no shadow. Give it a hairline or a different grey. The one exception is the chosen part of the type switch, which has a hairline-thin shadow.
 
 ## Shapes
 

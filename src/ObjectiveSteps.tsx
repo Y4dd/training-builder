@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { enteringOf, nameOf } from './hierarchy'
-import { Field, Groups } from './Field'
+import { Field, Groups, Tip } from './Field'
 import { childrenOf, markReviewed, OBJECTIVE, removeItem, reviews, type Item, type Project } from './model'
 import {
   gapsIn, objectiveOf, objectiveValues, setTraining, setWithin, strays, targets, tasksNeeding, tasksWithin, writeObjective,
@@ -137,7 +137,7 @@ function TrainingChoice({ section, project, update, item }: { section: Objective
           </label>
         ))}
       </fieldset>
-      {words.allUnsure && allUnsure && <p className="field-problem">{words.allUnsure}</p>}
+      {words.allUnsure && allUnsure && <Tip>{words.allUnsure}</Tip>}
       {train === 'within' && (
         <fieldset className="choices">
           <legend>{words.which}</legend>

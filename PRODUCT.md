@@ -47,7 +47,7 @@ An invented sample project, "Repot a houseplant" (`src/sample.ts`). There are no
 1. Always show where you are, what is done and what is next.
 2. Write once; carry it forward.
 3. Flag, never rewrite.
-4. The person's own words are the largest thing on the screen.
+4. The person's own words are the content. The labels, hints and menus around them are smaller.
 5. Explain a term where it is used.
 
 ## Accessibility & Inclusion

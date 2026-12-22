@@ -27,7 +27,7 @@ Follow this for every new screen and every visual change to an existing one, wit
 4. **Build to the mockup** with the tokens in `src/styles.css` and the rules in `DESIGN.md`. One layout at a time: form, outline or list, one entry at a time, finished page.
 5. **Compare screenshots with the mockup**: the three states, light and dark, 1440, 1280, 900 and 390 wide. Look at every other screen that shares the code. Then use it with the mouse and the keyboard.
 6. **Critique and audit last**, only to catch what broke. A score is not the goal. A fix that adds an element removes another or says why it can't.
-7. **Update `DESIGN.md`** and the decisions below in the same commit.
+7. **Update `DESIGN.md`**, its `.impeccable/design.json` and the decisions below in the same commit.
 
 The rules that keep it clean:
 - Show each fact once on a screen. Mark what is left to do, not what is done.

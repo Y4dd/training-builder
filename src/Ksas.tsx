@@ -4,6 +4,7 @@ import {
   type Project, removeItem, REQUIRED_BY, type Review, reviews, sameLink, setValue, unlink,
 } from './model'
 import { Icon, ICONS } from './Icon'
+import { Type } from './KsaType'
 import { isDone, markLooked } from './progress'
 import { ReviewNote } from './ReviewNote'
 import type { Update } from './useProject'
@@ -20,8 +21,6 @@ const TYPES: { type: KsaType; one: string; many: string }[] = [
 
 const prefix = (type: string | undefined) => (type === 'K' ? 'Know' : 'Know how to')
 const textOf = (item: Item) => item.values.text?.trim() || '(no text yet)'
-/** The letter of a type, in its color. */
-const Type = ({ type }: { type: string | undefined }) => <span className="ksa-type" data-type={type}>{type}</span>
 const Label = ({ ksa }: { ksa: Item }) => (
   <p className="ksa-label"><Type type={ksa.values.type} /> <span>{prefix(ksa.values.type)} {bareKsa(ksa.values.text ?? '')}</span></p>
 )

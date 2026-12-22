@@ -5,13 +5,6 @@
 .ksa ul, .ksa-rows { list-style: none; padding: 0; }
 .ksa label > span { color: var(--muted); }
 
-/* Knowledge, skill or ability: a letter, and a color of its own. */
-.ksa-type {
-  flex: none; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 4px;
-  background: var(--k-tint); color: var(--k); font-size: 0.75rem; font-weight: 600; line-height: 1;
-}
-.ksa-type[data-type='S'] { background: var(--s-tint); color: var(--s); }
-.ksa-type[data-type='A'] { background: var(--a-tint); color: var(--a); }
 .ksa-types { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s1); }
 
 .ksa-label { display: flex; align-items: baseline; gap: var(--s2); min-width: 0; font-size: var(--write); }
