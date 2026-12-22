@@ -24,8 +24,7 @@ export type Section = SectionBase &
     | { type: 'form'; kind: Kind; fields: FieldDef[]; rules?: Rules } // fields of the project's one item of this kind
     | { type: 'outline' } // tasks, steps and decisions
     | { type: 'ksas' } // KSAs for each outline line, one line at a time
-    // Every unique KSA, with the lines that need it. `readBack` shows a skill or ability in a sentence, at {text}.
-    | { type: 'ksaList'; readBack?: string }
+    | { type: 'ksaList' } // every unique KSA, with the lines that need it
     | { type: 'relationships' } // what must be learned before each task and KSA
     // Which of them entering students already have. `partly` is still trained, and `note` asks for the split.
     | { type: 'prerequisites'; question: string; yes: string; partly: string; no: string; note: string; labels: LineLabels }
