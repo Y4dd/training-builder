@@ -42,7 +42,7 @@
 }
 
 @container (min-width: 58rem) {
-  .doc-layout { grid-template-columns: minmax(0, 70ch) minmax(13rem, 18rem); grid-template-rows: auto 1fr; }
+  .doc-layout:has(.doc-contents) { grid-template-columns: minmax(0, 70ch) minmax(13rem, 18rem); grid-template-rows: auto 1fr; }
   .doc-contents {
     grid-area: 1 / 2 / span 2; align-self: start; position: sticky; top: var(--s5);
     max-height: calc(100dvh - 2 * var(--s5)); overflow-y: auto;
@@ -72,4 +72,15 @@
   .doc-title, .doc-heading, .doc-field dt, .doc-task summary { break-after: avoid; }
   .doc-ksas, .doc-outline ol { break-before: avoid; }
   .doc-outline p, .doc-outline summary, .doc-ksas li { break-inside: avoid; }
+}
+
+/* A drawing wider than it is tall reads best on a page turned sideways. */
+.doc-hierarchy { margin-block: 1.5em; }
+.doc-hierarchy .hierarchy { margin-bottom: 1.5em; }
+.doc-layout:has(.doc-hierarchy) { grid-template-columns: minmax(0, 1fr); }
+@page sideways { size: letter landscape; margin: 0.6in; }
+@media print {
+  .doc-page:has(.doc-hierarchy) { page: sideways; }
+  .doc-hierarchy .hierarchy-scroll { overflow: visible; }
+  .doc-hierarchy svg { min-width: 0 !important; max-height: 5.6in; break-inside: avoid; }
 }

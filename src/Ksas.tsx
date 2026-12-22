@@ -1,8 +1,11 @@
 import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
 import {
-  addKsa, bareKsa, find, type Item, type KsaType, ksaLabel, ksas, ksasFor, link, markReviewed, outline, type OutlineLine,
-  type Project, removeItem, REQUIRED_BY, type Review, reviews, setValue, unlink,
+  addKsa, bareKsa, find, type Item, type KsaType, ksaLabel, ksas, ksasFor, link, markReviewed, NEEDS_FIRST, outline, type OutlineLine,
+  type Project, removeItem, REQUIRED_BY, type Review, reviews, sameLink, setValue, unlink,
 } from './model'
+import { ReviewNote } from './ReviewNote'
+import { WalkerNav } from './WalkerNav'
+import './hierarchy.css'
 import './ksas.css'
 
 type Props = { project: Project; update: (fn: (p: Project) => Project) => void }
@@ -26,32 +29,32 @@ export function mergeKsa(p: Project, keep: string, drop: string): Project {
   const dropped = find(p, drop)
   if (!dropped || !find(p, keep) || keep === drop) return p
   const items = p.items.filter((i) => i.id !== drop).map((i) => {
-    const links = (i.id === keep ? [...i.links, ...dropped.links] : i.links)
+    const kept = i.id === keep
+    const links = (kept ? [...i.links, ...dropped.links] : i.links)
       .map((l) => (l.to === drop ? { ...l, to: keep } : l))
-    return { ...i, links: links.filter((l, n) => links.findIndex((x) => x.field === l.field && x.to === l.to) === n) }
+      .filter((l) => l.field !== NEEDS_FIRST || l.to !== i.id)
+    return {
+      ...i,
+      values: kept ? { ...dropped.values, ...i.values } : i.values, // a decision made on only one of them stays
+      links: links.filter((l, n) => links.findIndex((x) => sameLink(x, l)) === n),
+    }
   })
   return { ...p, items }
 }
 
-function ReviewNote({ review, path, onDone }: {
+function KsaReview({ review, path, onDone }: {
   review: Review
   path?: string | undefined
   onDone: (e: MouseEvent<HTMLButtonElement>) => void
 }) {
-  const was = review.was || '(no text)'
   return (
-    <div className="review ksa-review">
-      <p>
-        <strong>Needs review.</strong>{' '}
-        {review.now === null
-          ? <>This outline line was removed: “{was}”.</>
-          : <>Line {path} said “{was}”. It now says “{review.now || '(no text)'}”.</>}
-      </p>
-      <button type="button" className="button" onClick={onDone}>
-        {review.now === null ? 'Remove the link' : 'Still right'}
-        <span className="visually-hidden"> for {ksaLabel(review.item)}</span>
-      </button>
-    </div>
+    <ReviewNote
+      review={review}
+      subject={`Line ${path}`}
+      gone={`This outline line was removed: “${review.was || '(no text)'}”.`}
+      about={ksaLabel(review.item)}
+      onDone={onDone}
+    />
   )
 }
 
@@ -84,7 +87,7 @@ export function KsaDeriver({ project, update }: Props) {
       {removed.map((r) => (
         <div key={r.item.id + r.link.to}>
           <p className="ksa-label">{ksaLabel(r.item)}</p>
-          <ReviewNote review={r} onDone={() => review(r)} />
+          <KsaReview review={r} onDone={() => review(r)} />
         </div>
       ))}
     </section>
@@ -132,23 +135,16 @@ export function KsaDeriver({ project, update }: Props) {
     <div className="ksa">
       {orphans}
 
-      <div className="ksa-nav">
-        {/* aria-disabled, not disabled: a button that goes disabled under the keyboard loses focus. */}
-        <button type="button" className="button" aria-disabled={at === 0} onClick={() => go(at - 1)}>Previous line</button>
-        <button type="button" className="button" aria-disabled={at === lines.length - 1} onClick={() => go(at + 1)}>
-          Next line
-        </button>
-        <label className="ksa-jump">
-          <span>Go to line</span>
-          <select value={lineId} onChange={(e) => go(lines.findIndex((l) => l.item.id === e.target.value))}>
-            {lines.map((l) => {
-              const n = ksasFor(project, l.item.id).length
-              const flag = pending.some((r) => r.link.to === l.item.id) ? ', needs review' : ''
-              return <option key={l.item.id} value={l.item.id}>{l.path} {textOf(l.item)}{n > 0 && ` (${count(n)}${flag})`}</option>
-            })}
-          </select>
-        </label>
-      </div>
+      <WalkerNav
+        noun="line"
+        at={at}
+        onGo={go}
+        options={lines.map((l) => {
+          const n = ksasFor(project, l.item.id).length
+          const flag = pending.some((r) => r.link.to === l.item.id) ? ', needs review' : ''
+          return { id: l.item.id, text: `${l.path} ${textOf(l.item)}${n > 0 ? ` (${count(n)}${flag})` : ''}` }
+        })}
+      />
 
       <div className="ksa-line" role="status">
         <p className="muted small">Line {at + 1} of {lines.length}</p>
@@ -178,7 +174,7 @@ export function KsaDeriver({ project, update }: Props) {
                     Remove from this line<span className="visually-hidden">: {ksaLabel(k)}</span>
                   </button>
                 </div>
-                {changed && <ReviewNote review={changed} path={line.path} onDone={() => review(changed)} />}
+                {changed && <KsaReview review={changed} path={line.path} onDone={() => review(changed)} />}
               </li>
             )
           })}
@@ -336,7 +332,7 @@ export function KsaList({ project, update, readBack }: Props & { readBack?: stri
                       </div>
                     )}
                     {pending.filter((r) => r.item.id === k.id).map((r) => (
-                      <ReviewNote
+                      <KsaReview
                         key={r.link.to}
                         review={r}
                         path={lines.find((l) => l.item.id === r.link.to)?.path}

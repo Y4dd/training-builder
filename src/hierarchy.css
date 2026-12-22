@@ -1,0 +1,44 @@
+.hierarchy { min-width: 0; }
+.hierarchy-scroll { overflow-x: auto; padding-block: var(--s2); }
+.hierarchy svg { display: block; width: 100%; height: auto; font: 400 14px var(--sans); }
+.hierarchy text { fill: var(--ink); }
+
+.hierarchy-frame { fill: none; stroke: var(--muted); }
+.hierarchy text.hierarchy-label { font-size: 13px; }
+.hierarchy-stroke { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+.hierarchy-stroke.is-near { stroke: var(--accent); stroke-width: 2.25; }
+.hierarchy-arrow { fill: var(--muted); }
+
+.hierarchy-box rect { fill: var(--bg); stroke: var(--field-line); }
+.hierarchy-box.is-task rect { stroke: var(--ink); stroke-width: 1.5; }
+.hierarchy-box.is-task text { font-weight: 600; }
+.hierarchy-box[data-entering='yes'] rect { fill: var(--review-tint); stroke: var(--review-line); }
+.hierarchy-box[data-entering='partly'] rect { stroke-dasharray: 5 3; }
+.hierarchy-box.is-current rect { stroke: var(--accent); stroke-width: 3; }
+.hierarchy-pick .hierarchy-box { cursor: pointer; }
+.hierarchy-pick .hierarchy-box:hover rect { fill: var(--accent-tint); }
+
+.hierarchy-line path { stroke: var(--review); stroke-width: 2.5; }
+.hierarchy .hierarchy-line text { fill: var(--review); font-size: 13px; font-weight: 600; }
+
+/* Going through a list one entry at a time. */
+.walker { display: grid; gap: var(--s5); min-width: 0; overflow-wrap: anywhere; }
+.walker > * { min-width: 0; }
+.walker h2 { font-size: var(--h2); }
+.walker a { color: var(--accent); }
+.walker-nav { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s2); }
+.walker-nav [aria-disabled='true'] { opacity: 0.45; cursor: default; }
+.walker-nav [aria-disabled='true']:hover { background: none; }
+.walker-jump { flex: 1 1 14rem; min-width: 0; }
+.walker-jump > span { color: var(--muted); font-size: var(--small); }
+
+.walker-choices { display: grid; gap: var(--s1); min-width: 0; margin: 0; padding: 0; border: 0; }
+.walker-choices legend { padding: 0; margin-bottom: var(--s2); font-weight: 600; }
+.walker-choices label { display: flex; align-items: baseline; gap: var(--s2); padding-block: var(--s1); cursor: pointer; }
+.walker-choices label:has(:disabled) { cursor: default; color: var(--muted); }
+.walker-choices input { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent); translate: 0 0.2rem; }
+
+.walker-basis summary { font-weight: 600; cursor: pointer; }
+.walker-basis dl { display: grid; gap: var(--s3); margin: var(--s3) 0 0; }
+.walker-basis dt { color: var(--muted); font-size: var(--small); }
+.walker-basis dd { margin: 0; white-space: pre-wrap; }

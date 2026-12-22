@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { addItem, blankProject, childrenOf, ksas, newItem, outline, setValue, type Project } from './model'
+import { addItem, blankProject, childrenOf, newItem, outline, setValue, type Project } from './model'
 import { packFor } from './packs'
 import { sampleProject } from './sample'
 import { StepDocument } from './StepDocument'
@@ -31,7 +31,7 @@ it('shows the parts in the order the pack gives them', () => {
   const parts = [...container.querySelector('.doc-body')!.children].map((el) =>
     el.matches('ol') ? 'outline' : (el.querySelector('dt') ?? el).textContent,
   )
-  expect(parts).toEqual(['Job', 'Performance to be trained', 'Outline', 'Trigger', 'outline', 'End'])
+  expect(parts).toEqual(['Job', 'What they will learn to do', 'Outline', 'Trigger', 'outline', 'End'])
   expect(screen.getByText('Indoor gardener')).toBeTruthy()
 })
 
@@ -105,6 +105,5 @@ it('marks the KSAs whose line has changed', () => {
   const step = childrenOf(sample, childrenOf(sample)[0]!.id)[0]!
   const { container } = show(setValue(sample, step.id, 'text', 'Measure the pot'), derivation)
   const flagged = [...container.querySelectorAll('.doc-review')].map((el) => el.parentElement!.textContent)
-  expect(ksas(sample)[1]!.values.text).toBe('read a tape measure')
   expect(flagged).toEqual(['A: Know how to read a tape measure Needs review'])
 })

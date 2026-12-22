@@ -61,7 +61,7 @@ textarea { field-sizing: content; min-height: 4.5rem; resize: vertical; }
 
 /* A dependent item whose source changed. */
 .review {
-  display: grid; gap: var(--s2); padding: var(--s3) var(--s4); border: 1px solid var(--review-line);
+  display: grid; justify-items: start; gap: var(--s2); padding: var(--s3) var(--s4); border: 1px solid var(--review-line);
   border-radius: var(--radius); background: var(--review-tint);
 }
 .review strong { color: var(--review); }

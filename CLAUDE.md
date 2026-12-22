@@ -22,15 +22,20 @@ npm run build:private  # the same with the private pack; never publish it
 - `src/model.ts`: the project and every change to it, as pure functions, plus `parseProject`, which checks files.
 - `src/pack.ts`: the types for a course pack. `packs/*/…json` holds the steps, sections, fields, hints and finished-page layout as data. The screens hold only K/S/A and their names, “Know”/“Know how to”, and “Decision”; every other word from a course goes in its pack. Nothing validates a pack yet, so a typo in one shows up as a broken screen.
 - `src/packs.ts`: loads packs, private first. Packs share step, section and field ids, so a project opens in any of them.
-- `src/App.tsx`: the shell. `SectionBody` maps a section's `type` to its screen: `form`, `outline`, `ksas`, `ksaList`.
-- `src/OutlineEditor.tsx`, `src/Ksas.tsx`, `src/StepDocument.tsx`: the screens.
+- `src/App.tsx`: the shell. `SectionBody` maps a section's `type` to its screen: `form`, `outline`, `ksas`, `ksaList`, `relationships`, `prerequisites`.
+- `src/OutlineEditor.tsx`, `src/Ksas.tsx`, `src/HierarchySteps.tsx`, `src/StepDocument.tsx`: the screens. `WalkerNav` and `ReviewNote` are shared between them.
+- `src/hierarchy.ts`: what must be learned before what, and the prerequisite decisions. `src/layout.ts` places the boxes and arrows, `src/HierarchyDrawing.tsx` draws them.
 - `src/useProject.ts`, `src/storage.ts`: saving in the browser, undo, other tabs, export.
 
-**A new step** that fits the existing section types is only pack data. A new kind of section needs a type in `pack.ts`, a screen, and a case in `SectionBody` and `kindsIn`. A new kind of item goes in `KINDS`, and `describe` must say what dependents read from it.
+**A new step** that fits the existing section types is only pack data. A new kind of section needs a type in `pack.ts`, a screen, and a case in `SectionBody` and `settles` (which reviews are answered there). A new kind of item goes in `KINDS`, and `describe` must say what dependents read from it.
 
 ## Decisions
 - **Everything is an item** with a permanent id: the performance, tasks, steps, decisions, KSAs. "Task 3" is only a position, so moving a line flags nothing.
 - **Needs review is computed, never stored.** A link keeps the source's text from when it was made or last reviewed (`seen`). If the source reads differently now, or is gone, the dependent is flagged. Undoing the change clears it. Only direct dependents are flagged.
+- **The hierarchy is partly derived.** A KSA sits under each task whose lines need it; the user only adds task-to-task and KSA-to-KSA links (`needsFirst`). Links that others already imply are not drawn, and a loop is refused.
+- **A prerequisite decision sits on its item** (`values.entering`), with a link to the item itself so rewording it flags the decision. The T-Pop answers behind the decisions are linked once from the `tpop` item, so one changed answer raises one notice, not one per decision.
+- **The drawing is laid out by the app**, never by hand: prerequisites always sit below one straight line. "Partly" and undecided items stay above it. `hierarchy.test.ts` checks random hierarchies for overlaps.
+- **A carried field** shows text written elsewhere and is linked on the first edit beside it.
 - **A KSA exists once** and links to every line that needs it. Its text is stored without "know" or "know how to"; `ksaLabel` adds it. This squares the slides (names of 1–5 words) with the example's "A: Know how to …".
 - **Output is a web page**, with print to PDF (December 2026). Word export is an optional last phase.
 - **Validation** covers only what the materials state outright and a machine can check. Everything else is a hint.
@@ -44,7 +49,7 @@ npm run build:private  # the same with the private pack; never publish it
 
 ## Phases
 1. Task analysis and KSAs, end to end. **Built.**
-2. T-Pop, prerequisites and the drawn hierarchy.
+2. T-Pop, prerequisites and the drawn hierarchy. **Built.** The hierarchy's hints come only from the slides; its assignment instructions are missing.
 3. Performance objectives.
 4. Performance tests.
 5. Practice and feedback, with task analyses for KSAs trained alone.

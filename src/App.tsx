@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { KsaDeriver, KsaList } from './Ksas'
-import { blankProject, parseProject, reviews, setValue, type Kind, type Project, type Review } from './model'
+import { Prerequisites, Relationships } from './HierarchySteps'
+import { blankProject, link, markReviewed, parseProject, reviews, setValue, single, type Item, type Project, type Review } from './model'
 import { OutlineEditor } from './OutlineEditor'
-import { hintsFor, type DocPart, type FieldDef, type Hint, type Pack, type Section, type StepDef } from './pack'
+import { hintsFor, settles, valueOf, type DocPart, type FieldDef, type Hint, type Pack, type Section, type StepDef } from './pack'
 import { packFor, packs } from './packs'
+import { ReviewNote } from './ReviewNote'
 import { sampleProject } from './sample'
 import { StepDocument } from './StepDocument'
 import { exportFile } from './storage'
@@ -33,11 +35,6 @@ function ownerOf(pages: Page[], part: DocPart): Page | undefined {
 function onHash(changed: () => void) {
   window.addEventListener('hashchange', changed)
   return () => window.removeEventListener('hashchange', changed)
-}
-
-function kindsIn(section: Section): Kind[] {
-  if (section.type === 'form') return [section.kind]
-  return section.type === 'outline' ? ['task', 'step', 'decision'] : ['ksa']
 }
 
 /** Counts items, not links: one KSA can have several changed lines. */
@@ -200,7 +197,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
   const steps = (
     <ol className="steps">
       {pack.steps.map((s) => {
-        const mine = flagged.filter((r) => s.sections.some((x) => kindsIn(x).includes(r.item.kind)))
+        const mine = flagged.filter((r) => s.sections.some((x) => settles(x, r)))
         return (
           <li key={s.id}>
             <span className="steps-title">{s.title}</span>
@@ -233,7 +230,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
             </div>
             <Hints key={href} hints={hintsFor(section)} />
             <div className="page-body">
-              <SectionBody section={section} project={project} update={update} />
+              <SectionBody key={href} section={section} project={project} update={update} pages={pages} />
             </div>
           </>
         ) : (
@@ -256,23 +253,13 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
   )
 }
 
-function SectionBody({ section, project, update }: { section: Section; project: Project; update: Update }) {
+type Form = Extract<Section, { type: 'form' }>
+
+function SectionBody({ section, project, update, pages }: { section: Section; project: Project; update: Update; pages: Page[] }) {
   switch (section.type) {
     case 'form': {
-      const item = project.items.find((i) => i.kind === section.kind)
-      if (!item) return null
-      return (
-        <div className="form">
-          {section.fields.map((field) => (
-            <Field
-              key={field.id}
-              field={field}
-              value={item.values[field.id] ?? ''}
-              onChange={(value) => update((p) => setValue(p, item.id, field.id, value))}
-            />
-          ))}
-        </div>
-      )
+      const item = single(project, section.kind)
+      return item && <FormSection section={section} item={item} project={project} update={update} pages={pages} />
     }
     case 'outline':
       return <OutlineEditor project={project} update={update} />
@@ -280,13 +267,94 @@ function SectionBody({ section, project, update }: { section: Section; project: 
       return <KsaDeriver project={project} update={update} />
     case 'ksaList':
       return <KsaList project={project} update={update} readBack={section.readBack} />
+    case 'relationships':
+      return <Relationships project={project} update={update} />
+    case 'prerequisites': {
+      const forms = pages.filter((p) => p.section?.type === 'form' && p.section.kind === 'tpop')
+      const basis = forms.flatMap((p) => (p.section as Form).fields).filter((f) => f.type !== 'carried')
+      const from = forms[0] && { href: forms[0].href, title: forms[0].step.title }
+      return <Prerequisites section={section} project={project} update={update} basis={basis} from={from} />
+    }
   }
 }
 
-function Field({ field, value, onChange }: { field: FieldDef; value: string; onChange: (value: string) => void }) {
+function FormSection({ section, item, project, update, pages }: {
+  section: Form
+  item: Item
+  project: Project
+  update: Update
+  pages: Page[]
+}) {
+  const { rules = {} } = section
+  const written = section.fields.filter((f) => f.type !== 'carried')
+  const blank = written.filter((f) => !item.values[f.id]?.trim())
+  const pending = reviews(project).filter((r) => settles(section, r))
+
+  const write = (field: FieldDef, value: string) =>
+    update((p) =>
+      // What is written here rests on what was carried in, as it reads now.
+      section.fields.reduce((q, f) => {
+        const source = f.type === 'carried' && single(q, f.from.kind)
+        return source ? link(q, item.id, f.id, source.id, f.from.field) : q
+      }, setValue(p, item.id, field.id, value)),
+    )
+
+  return (
+    <div className="form">
+      {section.fields.map((field) => {
+        if (field.type !== 'carried') {
+          const value = item.values[field.id] ?? ''
+          const short = rules.notOneWord && /^\S+$/.test(value.trim()) ? rules.notOneWord : undefined
+          return <Field key={field.id} field={field} value={value} problem={short} onChange={(v) => write(field, v)} />
+        }
+        const { from } = field
+        const home = ownerOf(pages, { type: 'field', kind: from.kind, field: from.field, label: field.label })
+        const review = pending.find((r) => r.link.field === field.id)
+        return (
+          <div key={field.id} className="field">
+            <p className="field-label">{field.label}</p>
+            <p>
+              {valueOf(project, section.kind, field) || <span className="muted">Not written yet</span>}{' '}
+              {home && <a href={home.href}>Change it in {home.title}</a>}
+            </p>
+            {review && (
+              <ReviewNote
+                review={review}
+                subject={field.label}
+                about={section.title}
+                onDone={() => update((p) => markReviewed(p, review))}
+              />
+            )}
+          </div>
+        )
+      })}
+      {rules.answered && (
+        <div className="form-progress" role="status">
+          <p>{written.length - blank.length} of {written.length} answered.</p>
+          {blank[0] && (
+            <>
+              <p className="muted">{rules.answered}</p>
+              <button className="button" onClick={() => document.getElementById(`field-${blank[0]!.id}`)?.focus()}>
+                Go to the first blank one
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Field({ field, value, problem, onChange }: {
+  field: FieldDef
+  value: string
+  problem: string | undefined
+  onChange: (value: string) => void
+}) {
   const id = `field-${field.id}`
   const hints = hintsFor(field)
-  const props = { id, value, 'aria-describedby': hints.length ? `${id}-hints` : undefined }
+  const about = [hints.length > 0 && `${id}-hints`, problem && `${id}-problem`].filter(Boolean).join(' ')
+  const props = { id, value, 'aria-describedby': about || undefined }
   return (
     <div className="field">
       <label htmlFor={id}>{field.label}</label>
@@ -300,6 +368,7 @@ function Field({ field, value, onChange }: { field: FieldDef; value: string; onC
       ) : (
         <input {...props} onChange={(e) => onChange(e.target.value)} />
       )}
+      {problem && <p id={`${id}-problem`} className="field-problem">{problem}</p>}
     </div>
   )
 }

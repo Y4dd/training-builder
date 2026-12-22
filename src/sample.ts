@@ -1,11 +1,12 @@
 // An invented project for demos and tests. It uses nobody's coursework.
-import { addItem, addKsa, blankProject, newItem, setValue, type KsaType, type Project } from './model'
+import { decide, members, setNeedsFirst } from './hierarchy'
+import { addItem, addKsa, blankProject, link, newItem, setValue, single, type Entering, type KsaType, type Project } from './model'
 
 type Line = [text: string, options?: { decision?: boolean; ksas?: [KsaType, string][]; lines?: Line[] }]
 
 const LINES: Line[] = [
   ['Gather supplies', {
-    ksas: [['K', 'tool and supply names']],
+    ksas: [['K', 'tool and supply names'], ['K', 'centimeters']],
     lines: [
       ['Measure the width of the current pot', { ksas: [['A', 'read a tape measure']] }],
       ['Get a new pot about 5 cm wider, with a drainage hole'],
@@ -24,7 +25,7 @@ const LINES: Line[] = [
     ],
   }],
   ['Check the roots', {
-    ksas: [['K', 'signs of root rot']],
+    ksas: [['K', 'signs of root rot'], ['K', 'parts of a plant']],
     lines: [
       ['Are any roots brown and soft?', {
         decision: true,
@@ -43,9 +44,40 @@ const LINES: Line[] = [
   ['Water the plant', { lines: [['Water slowly until it runs from the drainage hole'], ['Empty the saucer']] }],
 ]
 
+const LEARNERS: Record<string, string> = {
+  targetPopulation: 'Adults who signed up for a free plant care evening at a library',
+  ageRange: 'About 20 to 75, most of them over 40',
+  education: 'From high school to graduate degrees, few in biology',
+  demographics: 'Mostly renters in apartments, some with small balconies',
+  hobbies: 'Cooking, reading, walking, some crafts',
+  interests: 'Making a home feel cared for, saving money',
+  rewards: 'Taking a healthy plant home, and praise for how it looks',
+  reasons: 'A plant of theirs is struggling, or a friend brought them along',
+  attitudes: 'Keen, though some worry they will kill the plant',
+  biases: 'Some believe that more water is always better',
+  priorTraining: 'Most have watered a plant, and few have repotted one',
+  likelyKsas: 'Measuring and using scissors, which adults do at home all the time',
+  tools: 'Scissors, a tape measure and a watering can, but not always a trowel',
+  physical: 'Able to lift 2 kg. Some have stiff hands',
+  reading: 'Comfortable with a newspaper article',
+  avoid: 'Latin plant names, and jokes about killing plants',
+  responsibilities: 'Jobs, children and pets, so an hour at a time at most',
+}
+
+/** What is learned first, then what needs it. */
+const FIRST: [first: string, then: string][] = [
+  ['centimeters', 'read a tape measure'],
+  ['parts of a plant', 'signs of root rot'],
+  ['Remove the plant', 'Repot the plant'],
+]
+
+const DECISIONS: Record<string, Entering> = {
+  centimeters: 'yes', 'read a tape measure': 'yes', 'use scissors safely': 'yes', 'estimate fullness': 'yes', 'tool and supply names': 'partly',
+}
+
 export function sampleProject(packId: string): Project {
   let p: Project = { ...blankProject(packId), name: 'Sample: repot a houseplant' }
-  const performance = p.items[0]!.id
+  const performance = single(p, 'performance')!.id
   const values = {
     job: 'Indoor gardener',
     text: 'Repot a houseplant',
@@ -61,5 +93,14 @@ export function sampleProject(packId: string): Project {
     for (const line of lines) add(line, item.id)
   }
   for (const line of LINES) add(line)
+
+  const tpop = single(p, 'tpop')!.id
+  for (const [field, value] of Object.entries(LEARNERS)) p = setValue(p, tpop, field, value)
+  p = link(p, tpop, 'performance', performance, 'text')
+
+  const named = (text: string) => members(p).find((i) => i.values.text === text)!.id
+  for (const [first, then] of FIRST) p = setNeedsFirst(p, named(then), named(first), true)
+  for (const { id, values: { text = '' } } of members(p)) p = decide(p, id, DECISIONS[text] ?? 'no', Object.keys(LEARNERS))
+  p = setValue(p, named('tool and supply names'), 'enteringNote', 'They know scissors and watering cans. Teach trowel, potting mix and drainage.')
   return p
 }

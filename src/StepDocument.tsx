@@ -1,6 +1,8 @@
-import { Fragment, useEffect, useId, useRef } from 'react'
-import { childrenOf, ksaLabel, ksasFor, reviews, type Project } from './model'
-import type { DocPart, StepDef } from './pack'
+import { Fragment, useEffect, useId, useRef, type ReactNode } from 'react'
+import { enteringOf, members, nameOf } from './hierarchy'
+import { HierarchyDrawing } from './HierarchyDrawing'
+import { childrenOf, ksaLabel, ksasFor, reviews, single, type Project } from './model'
+import { settles, valueOf, type DocPart, type StepDef } from './pack'
 import './document.css'
 
 const EMPTY = 'Not written yet'
@@ -44,7 +46,8 @@ export function StepDocument({ project, step, onEdit }: {
   }, [])
 
   const { title, parts } = step.document
-  const flagged = new Set(reviews(project).map((r) => r.item.id))
+  const pending = reviews(project).filter((r) => step.sections.some((s) => settles(s, r)))
+  const flagged = new Set(pending.map((r) => r.item.id))
   const tasks = childrenOf(project)
 
   const unwritten = (part: DocPart, what: string) => (
@@ -56,19 +59,46 @@ export function StepDocument({ project, step, onEdit }: {
     </div>
   )
 
-  const show = (part: DocPart) => {
+  const show = (part: DocPart): ReactNode => {
+    if (part.type === 'fields') {
+      const section = step.sections.find((s) => s.id === part.section)
+      return section?.type === 'form' && section.fields.map((f) => (
+        <Fragment key={f.id}>{show({ type: 'field', kind: section.kind, field: f.id, label: f.label })}</Fragment>
+      ))
+    }
+    if (part.type === 'hierarchy') {
+      if (!tasks.length) return unwritten({ type: 'outline', ksas: false }, 'outline')
+      const partly = members(project).filter((i) => part.line && enteringOf(i) === 'partly')
+      return (
+        <div className="doc-hierarchy">
+          {pending.length > 0 && <p><NeedsReview /></p>}
+          <HierarchyDrawing project={project} line={part.line} />
+          {partly.length > 0 && (
+            <dl className="doc-field">
+              {partly.map((i) => (
+                <Fragment key={i.id}>
+                  <dt>{nameOf(i)} ({part.line!.partly})</dt>
+                  <dd>{i.values.enteringNote?.trim() || <span className="doc-unwritten"><span className="no-print">{EMPTY}</span></span>}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
+        </div>
+      )
+    }
     if (part.type === 'heading') return <h3 className="doc-heading">{part.text}</h3>
     if (part.type === 'outline') {
       return tasks.length ? <Lines project={project} ksas={part.ksas} flagged={flagged} /> : unwritten(part, 'outline')
     }
-    const item = project.items.find((i) => i.kind === part.kind)
-    const value = item?.values[part.field]?.trim()
+    const item = single(project, part.kind)
+    const field = step.sections.flatMap((s) => (s.type === 'form' && s.kind === part.kind ? s.fields : [])).find((f) => f.id === part.field)
+    const value = (field ? valueOf(project, part.kind, field) : (item?.values[part.field] ?? '')).trim()
     return (
       <dl className="doc-field">
         <dt>{part.label}</dt>
         <dd>
           {value || unwritten(part, part.label)}
-          {item && flagged.has(item.id) && <NeedsReview />}
+          {pending.some((r) => r.item === item && r.link.field === part.field) && <NeedsReview />}
         </dd>
       </dl>
     )

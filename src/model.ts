@@ -1,11 +1,14 @@
 // The project and every change to it, as pure functions. Nothing here knows about React or a course.
 
-export const KINDS = ['performance', 'task', 'step', 'decision', 'ksa'] as const
+export const KINDS = ['performance', 'task', 'step', 'decision', 'ksa', 'tpop'] as const
 export type Kind = (typeof KINDS)[number]
 export type KsaType = 'K' | 'S' | 'A'
 
-/** `seen` is the source's text when this link was made or last reviewed. */
-export type Link = { field: string; to: string; seen: string }
+/** Kinds a project has exactly one of. */
+const SINGLE: Kind[] = ['performance', 'tpop']
+
+/** `seen` is the source's text when this link was made or last reviewed. `part` names one of its values. */
+export type Link = { field: string; to: string; part?: string; seen: string }
 
 /** Sibling order is array order. An item's id never changes; its number is only its position. */
 export type Item = { id: string; kind: Kind; parent?: string; values: Record<string, string>; links: Link[] }
@@ -20,13 +23,18 @@ export type Move = 'up' | 'down' | 'in' | 'out'
 
 /** The field on a KSA that holds the outline lines needing it. */
 export const REQUIRED_BY = 'requiredBy'
+/** The field on a task or KSA that holds what must be learned before it. */
+export const NEEDS_FIRST = 'needsFirst'
+/** Whether entering students already have a task or KSA. Its link is to the item itself, as it read then. */
+export const ENTERING = 'entering'
+export type Entering = 'yes' | 'partly' | 'no'
 
 export function newItem(kind: Kind, values: Record<string, string> = {}, parent?: string): Item {
   return { id: `${kind}_${crypto.randomUUID().slice(0, 8)}`, kind, ...(parent && { parent }), values, links: [] }
 }
 
 export function blankProject(packId: string): Project {
-  return { version: 1, packId, name: 'Untitled training', items: [newItem('performance')] }
+  return { version: 1, packId, name: 'Untitled training', items: SINGLE.map((kind) => newItem(kind)) }
 }
 
 // Reading
@@ -42,6 +50,14 @@ export function isOutline(item: Item): boolean {
 /** Outline lines under `parent`, or the tasks when there is none. */
 export function childrenOf(p: Project, parent?: string): Item[] {
   return p.items.filter((i) => isOutline(i) && i.parent === parent)
+}
+
+export function single(p: Project, kind: Kind): Item | undefined {
+  return p.items.find((i) => i.kind === kind)
+}
+
+export function inHierarchy(item: Item): boolean {
+  return item.kind === 'task' || item.kind === 'ksa'
 }
 
 export function ksas(p: Project): Item[] {
@@ -87,13 +103,23 @@ export function describe(item: Item): string {
   return item.kind === 'ksa' ? ksaLabel(item) : (item.values.text ?? '').trim()
 }
 
+function read(source: Item, part: string | undefined): string {
+  return part ? (source.values[part] ?? '').trim() : describe(source)
+}
+
+export const sameLink = (a: Omit<Link, 'seen'>, b: Omit<Link, 'seen'>) => a.field === b.field && a.to === b.to && a.part === b.part
+
 /** Every link whose source has changed or gone since it was last reviewed. Computed, never stored. */
 export function reviews(p: Project): Review[] {
   const byId = new Map(p.items.map((i) => [i.id, i]))
   return p.items.flatMap((item) =>
     item.links.flatMap((link) => {
+      // A task nested under another is a step for now, so what it held in the hierarchy waits unseen.
+      if (link.field === NEEDS_FIRST && !inHierarchy(item)) return []
+      if (link.field === ENTERING && !inHierarchy(item) && item.kind !== 'tpop') return []
       const source = byId.get(link.to)
-      const now = source ? describe(source) : null
+      const gone = !source || (link.field === NEEDS_FIRST && !inHierarchy(source))
+      const now = gone ? null : read(source, link.part)
       return now === link.seen ? [] : [{ item, link, was: link.seen, now }]
     }),
   )
@@ -160,13 +186,12 @@ export function moveItem(p: Project, id: string, move: Move): Project {
   return parent ? addItem(rest, reparent(item, parent.parent), parent.id) : p
 }
 
-export function link(p: Project, from: string, field: string, to: string): Project {
+export function link(p: Project, from: string, field: string, to: string, part?: string): Project {
   const source = find(p, to)
   if (!source) return p
+  const added = { field, to, ...(part && { part }), seen: read(source, part) }
   return change(p, from, (i) =>
-    i.links.some((l) => l.field === field && l.to === to)
-      ? i
-      : { ...i, links: [...i.links, { field, to, seen: describe(source) }] },
+    i.links.some((l) => sameLink(l, added)) ? i : { ...i, links: [...i.links, added] },
   )
 }
 
@@ -175,13 +200,13 @@ export function unlink(p: Project, from: string, field: string, to: string): Pro
 }
 
 /** Accepts a source as it is now. A source that is gone has nothing to accept, so its link goes. */
-export function markReviewed(p: Project, { item, link: l }: Review): Project {
+export function markReviewed(p: Project, { item, link: l, now }: Review): Project {
   const source = find(p, l.to)
-  if (!source) return unlink(p, item.id, l.field, l.to)
-  const seen = describe(source)
+  if (!source || now === null) return unlink(p, item.id, l.field, l.to)
+  const seen = read(source, l.part)
   return change(p, item.id, (i) => ({
     ...i,
-    links: i.links.map((x) => (x.field === l.field && x.to === l.to ? { ...x, seen } : x)),
+    links: i.links.map((x) => (sameLink(x, l) ? { ...x, seen } : x)),
   }))
 }
 
@@ -229,7 +254,8 @@ export function parseProject(text: string): Project {
       if (!isRecord(l) || typeof l.field !== 'string' || typeof l.to !== 'string' || typeof l.seen !== 'string') {
         bad(`${i.id} has a damaged link`)
       }
-      return { field: l.field, to: l.to, seen: l.seen }
+      if (l.part !== undefined && typeof l.part !== 'string') bad(`${i.id} has a damaged link`)
+      return { field: l.field, to: l.to, ...(l.part !== undefined && { part: l.part }), seen: l.seen }
     })
     return {
       id: i.id,
@@ -249,6 +275,7 @@ export function parseProject(text: string): Project {
       seen.add(at)
     }
   }
-  if (!items.some((i) => i.kind === 'performance')) items.unshift(newItem('performance'))
+  // Projects saved before a kind existed gain it here.
+  for (const kind of SINGLE) if (!items.some((i) => i.kind === kind)) items.push(newItem(kind))
   return { version: 1, packId: raw.packId, name: raw.name, items }
 }

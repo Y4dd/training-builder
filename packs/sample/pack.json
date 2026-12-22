@@ -14,12 +14,32 @@
           "type": "form",
           "kind": "performance",
           "fields": [
-            { "id": "job", "label": "Job", "type": "text" },
-            { "id": "text", "label": "Performance to be trained", "type": "text", "hints": [
-              { "text": "Pick one performance, small enough to teach in a session.", "source": "Sample pack" }
-            ] },
-            { "id": "trigger", "label": "Trigger", "type": "longtext" },
-            { "id": "end", "label": "End", "type": "longtext" }
+            {
+              "id": "job",
+              "label": "Job",
+              "type": "text"
+            },
+            {
+              "id": "text",
+              "label": "What they will learn to do",
+              "type": "text",
+              "hints": [
+                {
+                  "text": "Pick one performance, small enough to teach in a session.",
+                  "source": "Sample pack"
+                }
+              ]
+            },
+            {
+              "id": "trigger",
+              "label": "Trigger",
+              "type": "longtext"
+            },
+            {
+              "id": "end",
+              "label": "End",
+              "type": "longtext"
+            }
           ]
         },
         {
@@ -28,19 +48,48 @@
           "intro": "List the tasks, then the steps and decisions inside each one.",
           "type": "outline",
           "hints": [
-            { "text": "Use a decision when what happens next depends on the answer.", "source": "Sample pack" }
+            {
+              "text": "Use a decision when what happens next depends on the answer.",
+              "source": "Sample pack"
+            }
           ]
         }
       ],
       "document": {
         "title": "Task Analysis",
         "parts": [
-          { "type": "field", "kind": "performance", "field": "job", "label": "Job" },
-          { "type": "field", "kind": "performance", "field": "text", "label": "Performance to be trained" },
-          { "type": "heading", "text": "Outline" },
-          { "type": "field", "kind": "performance", "field": "trigger", "label": "Trigger" },
-          { "type": "outline", "ksas": false },
-          { "type": "field", "kind": "performance", "field": "end", "label": "End" }
+          {
+            "type": "field",
+            "kind": "performance",
+            "field": "job",
+            "label": "Job"
+          },
+          {
+            "type": "field",
+            "kind": "performance",
+            "field": "text",
+            "label": "What they will learn to do"
+          },
+          {
+            "type": "heading",
+            "text": "Outline"
+          },
+          {
+            "type": "field",
+            "kind": "performance",
+            "field": "trigger",
+            "label": "Trigger"
+          },
+          {
+            "type": "outline",
+            "ksas": false
+          },
+          {
+            "type": "field",
+            "kind": "performance",
+            "field": "end",
+            "label": "End"
+          }
         ]
       }
     },
@@ -54,7 +103,12 @@
           "title": "KSAs for each step",
           "intro": "Go through the outline one line at a time. Some lines need nothing.",
           "type": "ksas",
-          "hints": [{ "text": "Reuse a KSA you already have when it is the same one.", "source": "Sample pack" }]
+          "hints": [
+            {
+              "text": "Reuse a KSA you already have when it is the same one.",
+              "source": "Sample pack"
+            }
+          ]
         },
         {
           "id": "unique",
@@ -66,11 +120,243 @@
       "document": {
         "title": "Task Analysis with KSAs",
         "parts": [
-          { "type": "field", "kind": "performance", "field": "text", "label": "Performance to be trained" },
-          { "type": "heading", "text": "Outline" },
-          { "type": "field", "kind": "performance", "field": "trigger", "label": "Trigger" },
-          { "type": "outline", "ksas": true },
-          { "type": "field", "kind": "performance", "field": "end", "label": "End" }
+          {
+            "type": "field",
+            "kind": "performance",
+            "field": "text",
+            "label": "What they will learn to do"
+          },
+          {
+            "type": "heading",
+            "text": "Outline"
+          },
+          {
+            "type": "field",
+            "kind": "performance",
+            "field": "trigger",
+            "label": "Trigger"
+          },
+          {
+            "type": "outline",
+            "ksas": true
+          },
+          {
+            "type": "field",
+            "kind": "performance",
+            "field": "end",
+            "label": "End"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hierarchy",
+      "title": "Learning hierarchy",
+      "summary": "Show what has to be learned before what.",
+      "sections": [
+        {
+          "id": "relationships",
+          "title": "What comes first",
+          "intro": "For each box, tick what someone has to learn before it. Leave the rest side by side.",
+          "type": "relationships",
+          "hints": [
+            {
+              "text": "Doing one task before another on the job doesn’t mean it has to be learned first.",
+              "source": "Sample pack"
+            }
+          ]
+        }
+      ],
+      "document": {
+        "title": "Learning hierarchy",
+        "parts": [
+          {
+            "type": "hierarchy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tpop",
+      "title": "Learners",
+      "summary": "Describe the people the training is for.",
+      "sections": [
+        {
+          "id": "audience",
+          "title": "Who it is for",
+          "intro": "Name the group in a few words.",
+          "type": "form",
+          "kind": "tpop",
+          "fields": [
+            {
+              "id": "targetPopulation",
+              "label": "Learners",
+              "type": "text"
+            },
+            {
+              "id": "performance",
+              "label": "What they will learn to do",
+              "type": "carried",
+              "from": {
+                "kind": "performance",
+                "field": "text"
+              }
+            }
+          ]
+        },
+        {
+          "id": "questions",
+          "title": "About the learners",
+          "intro": "Answer in any order.",
+          "type": "form",
+          "kind": "tpop",
+          "rules": {
+            "answered": "Every question needs an answer.",
+            "notOneWord": "Say more than one word."
+          },
+          "hints": [
+            {
+              "text": "Give the spread, not only the average.",
+              "source": "Sample pack"
+            }
+          ],
+          "fields": [
+            {
+              "id": "ageRange",
+              "label": "How old are they?",
+              "type": "longtext"
+            },
+            {
+              "id": "education",
+              "label": "What schooling do they have?",
+              "type": "longtext"
+            },
+            {
+              "id": "demographics",
+              "label": "What else about their lives matters here?",
+              "type": "longtext"
+            },
+            {
+              "id": "hobbies",
+              "label": "What do they do for fun?",
+              "type": "longtext"
+            },
+            {
+              "id": "interests",
+              "label": "What else do they care about?",
+              "type": "longtext"
+            },
+            {
+              "id": "rewards",
+              "label": "What would they enjoy getting out of this?",
+              "type": "longtext"
+            },
+            {
+              "id": "reasons",
+              "label": "Why are they coming?",
+              "type": "longtext"
+            },
+            {
+              "id": "attitudes",
+              "label": "How do they feel about coming?",
+              "type": "longtext"
+            },
+            {
+              "id": "biases",
+              "label": "Which beliefs could get in the way?",
+              "type": "longtext"
+            },
+            {
+              "id": "priorTraining",
+              "label": "What have they tried before?",
+              "type": "longtext"
+            },
+            {
+              "id": "likelyKsas",
+              "label": "Which items in the outline can they do already, and how do you know?",
+              "type": "longtext"
+            },
+            {
+              "id": "tools",
+              "label": "Which tools can they use already?",
+              "type": "longtext"
+            },
+            {
+              "id": "physical",
+              "label": "What do their bodies need to manage?",
+              "type": "longtext"
+            },
+            {
+              "id": "reading",
+              "label": "How well do they read?",
+              "type": "longtext"
+            },
+            {
+              "id": "avoid",
+              "label": "Which words or subjects should you leave out?",
+              "type": "longtext"
+            },
+            {
+              "id": "responsibilities",
+              "label": "What else will be on their plate?",
+              "type": "longtext"
+            }
+          ]
+        }
+      ],
+      "document": {
+        "title": "Learners",
+        "parts": [
+          {
+            "type": "fields",
+            "section": "audience"
+          },
+          {
+            "type": "fields",
+            "section": "questions"
+          }
+        ]
+      }
+    },
+    {
+      "id": "prerequisites",
+      "title": "Starting point",
+      "summary": "Decide what learners bring with them.",
+      "sections": [
+        {
+          "id": "decide",
+          "title": "What they bring",
+          "intro": "For each box, from the bottom up, decide whether new learners can be expected to have it.",
+          "type": "prerequisites",
+          "hints": [
+            {
+              "text": "Go by what you wrote about the learners.",
+              "source": "Sample pack"
+            }
+          ],
+          "question": "Can new learners be expected to have this?",
+          "yes": "Yes, leave it out",
+          "partly": "Some of it, so teach the rest",
+          "no": "No, teach it",
+          "note": "What do they know, and what is left to teach?",
+          "labels": {
+            "above": "Taught",
+            "below": "Already known",
+            "partly": "some of it"
+          }
+        }
+      ],
+      "document": {
+        "title": "Learning hierarchy with prerequisites",
+        "parts": [
+          {
+            "type": "hierarchy",
+            "line": {
+              "above": "Taught",
+              "below": "Already known",
+              "partly": "some of it"
+            }
+          }
         ]
       }
     }
