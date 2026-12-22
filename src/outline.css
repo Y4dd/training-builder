@@ -1,0 +1,59 @@
+.outline-editor { container-type: inline-size; display: grid; gap: var(--s4); justify-items: start; }
+.outline-editor kbd { font: inherit; font-weight: 600; }
+.outline-list { list-style: none; padding: 0; width: 100%; }
+.outline-list:empty { display: none; }
+
+.outline-list > li {
+  --indent: min(var(--depth) * 1.5rem, 30cqi);
+  display: grid; grid-template-columns: calc(var(--indent) + 2rem) minmax(0, 1fr); align-items: start;
+  border-radius: var(--radius);
+}
+.outline-list > li:is(:hover, :focus-within) { background: var(--panel); }
+.outline-list > li[data-kind='task'] { margin-top: var(--s3); }
+.outline-list > li[data-kind='task']:first-child { margin-top: 0; }
+
+.outline-number { padding: calc(var(--s1) + 1px) 0 0 calc(var(--indent) + var(--s1)); color: var(--muted); white-space: nowrap; }
+[data-kind='task'] > :is(.outline-number, .outline-text) { color: var(--ink); font-weight: 600; }
+
+/* The hidden copy of the text sets the height where field-sizing isn't supported. */
+.outline-text { display: grid; grid-template-columns: minmax(0, 1fr); }
+.outline-text::after { content: attr(data-text) ' '; visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.outline-text > textarea, .outline-text::after {
+  grid-area: 1 / 1; min-height: 0; padding: var(--s1) var(--s2); border: 1px solid transparent;
+}
+.outline-text > textarea { background: none; resize: none; overflow: hidden; overflow-wrap: anywhere; }
+.outline-text > textarea:hover { border-color: var(--line); }
+.outline-text > textarea:focus { background: var(--bg); border-color: transparent; }
+
+.outline-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s1); }
+.outline-actions { display: flex; }
+.outline-actions .quiet { width: 1.75rem; padding: 0; }
+.outline-actions .quiet:not(:hover, :focus-visible) { color: var(--muted); }
+.outline-tools > .outline-kind {
+  width: 6rem; min-height: 2rem; padding: 0 var(--s1); border-color: transparent; background: none;
+  color: var(--muted); font-size: var(--small);
+}
+.outline-tools > .outline-kind:hover { border-color: var(--field-line); }
+[data-kind='decision'] .outline-kind { background: var(--accent-tint); color: var(--accent); font-weight: 600; }
+.outline-kind option { background: var(--bg); color: var(--ink); font-weight: 400; }
+
+.outline-prompt { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s2); padding-left: var(--s2); }
+
+@container (min-width: 34rem) {
+  .outline-list > li { grid-template-columns: calc(var(--indent) + 2rem) minmax(0, 1fr) auto; column-gap: var(--s1); }
+  .outline-tools { grid-column: auto; padding-top: 1px; }
+}
+@container (max-width: 33.99rem) {
+  .outline-list > li { --indent: min(var(--depth) * 0.75rem, 30cqi); padding-bottom: var(--s2); }
+}
+
+/* Faded rather than removed, so Tab still reaches them and showing them moves nothing. */
+@media (hover: hover) {
+  @container (min-width: 34rem) {
+    .outline-list > li:not(:hover, :focus-within) :is(.outline-actions, [data-kind='step'] .outline-kind) { opacity: 0; }
+  }
+}
+@media (hover: none) {
+  .outline-help { display: none; }
+  .outline-actions .quiet { width: 2.25rem; min-height: 2.25rem; }
+}

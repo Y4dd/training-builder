@@ -1,0 +1,75 @@
+/* The finished page of a step, for reading and printing. Sizes inside it are in em so print can
+   set them all in points at once. */
+.doc-page { container-type: inline-size; font: 400 1.125rem/1.6 var(--serif); overflow-wrap: anywhere; }
+.doc-layout { display: grid; grid-template-columns: minmax(0, 70ch); gap: var(--s5) var(--s6); }
+
+.doc-title { font-size: 1.875em; }
+.doc-head .button { margin-top: var(--s4); font-family: var(--sans); font-size: var(--body); }
+.doc-page .quiet { font-family: var(--sans); }
+
+.doc-contents { font-family: var(--sans); font-size: var(--small); }
+.doc-contents h3 { font-size: inherit; }
+.doc-contents ol { padding-left: 1.75em; }
+.doc-contents li::marker { color: var(--muted); }
+.doc-contents .quiet { width: 100%; justify-content: flex-start; font-weight: 400; text-align: start; }
+
+.doc-heading { margin: 1.5em 0 0.75em; font-size: 1.375em; }
+.doc-field { margin: 0 0 1.25em; }
+.doc-field dt, .doc-decision { font-family: var(--sans); font-size: 0.875em; font-weight: 600; }
+.doc-field dd { margin: 0; white-space: pre-wrap; }
+
+.doc-page .doc-outline, .doc-body > .doc-unwritten { margin-block: 1.75em; }
+.doc-outline, .doc-outline ol { padding-left: 1.75em; }
+.doc-outline li { margin-top: 0.4em; }
+.doc-outline > .doc-task { margin-top: 1.5em; }
+.doc-task::marker { font-weight: 600; font-size: 1.125em; }
+.doc-task > p, .doc-task summary { font-weight: 600; font-size: 1.125em; line-height: 1.4; scroll-margin-top: var(--s4); }
+.doc-task summary { display: block; cursor: pointer; }
+.doc-task summary::-webkit-details-marker { display: none; }
+.doc-task summary::after {
+  content: ''; display: inline-block; width: 0.4em; height: 0.4em; margin-left: 0.6em; vertical-align: 0.2em;
+  border: solid var(--muted); border-width: 0 2px 2px 0; rotate: -45deg;
+}
+.doc-task [open] > summary::after { rotate: 45deg; }
+
+.doc-ksas { padding: 0; list-style: none; color: var(--muted); font: 400 0.875em/1.5 var(--sans); }
+.doc-outline .doc-ksas li { margin-top: 0.15em; }
+
+.doc-unwritten { color: var(--muted); }
+.doc-review {
+  padding: 0 var(--s2); border: 1px solid var(--review-line); border-radius: var(--radius); background: var(--review-tint);
+  color: var(--review); font: 600 var(--small)/1.4 var(--sans); white-space: nowrap;
+}
+
+@container (min-width: 58rem) {
+  .doc-layout { grid-template-columns: minmax(0, 70ch) minmax(13rem, 18rem); grid-template-rows: auto 1fr; }
+  .doc-contents {
+    grid-area: 1 / 2 / span 2; align-self: start; position: sticky; top: var(--s5);
+    max-height: calc(100dvh - 2 * var(--s5)); overflow-y: auto;
+  }
+}
+
+@media (max-width: 40rem) {
+  .doc-page { font-size: 1.0625rem; }
+  .doc-outline, .doc-outline ol { padding-left: 1.4em; }
+}
+
+@page { size: letter; margin: 1in; }
+
+@media print {
+  /* Every token is a light-dark() pair, so this alone turns a dark theme light. The extra html
+     keeps these ahead of styles.css whatever the load order. */
+  html:root { color-scheme: light; }
+  html body { background: #fff; color: #000; }
+  .no-print { display: none !important; }
+
+  .doc-page { container-type: normal; font-size: 11pt; line-height: 1.45; orphans: 3; widows: 3; }
+  .doc-layout { display: block; }
+  .doc-head { margin-bottom: 1.5em; }
+  .doc-task summary::after { display: none; }
+  .doc-unwritten { display: block; height: 1.6em; border-bottom: 1px solid #000; }
+
+  .doc-title, .doc-heading, .doc-field dt, .doc-task summary { break-after: avoid; }
+  .doc-ksas, .doc-outline ol { break-before: avoid; }
+  .doc-outline p, .doc-outline summary, .doc-ksas li { break-inside: avoid; }
+}

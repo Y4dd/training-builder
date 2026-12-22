@@ -1,0 +1,137 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { type ComponentType, useState } from 'react'
+import { afterEach, expect, it } from 'vitest'
+import { KsaDeriver, KsaList, mergeKsa } from './Ksas'
+import * as m from './model'
+
+afterEach(cleanup)
+
+let now: m.Project
+
+function show(Screen: ComponentType<Parameters<typeof KsaDeriver>[0]>, start: m.Project) {
+  function Wrapper() {
+    const [project, setProject] = useState(start)
+    now = project
+    return <Screen project={project} update={setProject} />
+  }
+  render(<Wrapper />)
+  return userEvent.setup()
+}
+
+const [a, b] = [m.newItem('task', { text: 'Boil water' }), m.newItem('step', { text: 'Fill the kettle' })]
+const lines = [a, { ...b, parent: a.id }].reduce((p, i) => m.addItem(p, i), m.blankProject('sample'))
+const withKsa = m.addKsa(lines, a.id, 'S', 'judge a rolling boil')
+const button = (name: RegExp) => screen.getByRole('button', { name })
+const ksa = () => m.ksas(now)[0]!
+
+it('adds a KSA with Enter, clears the field and stays in it', async () => {
+  const user = show(KsaDeriver, lines)
+  expect(screen.getByText(/None on this line/)).toBeTruthy()
+  await user.type(screen.getByLabelText('Know'), 'kettle parts{Enter}')
+  expect(screen.getByText('K: Know kettle parts')).toBeTruthy()
+  const field = screen.getByLabelText<HTMLInputElement>('Know')
+  expect(field.value).toBe('')
+  expect(document.activeElement).toBe(field)
+  await user.click(screen.getByLabelText('Skill'))
+  await user.type(screen.getByLabelText('Know how to'), 'pour{Enter}')
+  expect(screen.getByText('S: Know how to pour')).toBeTruthy()
+})
+
+it('moves between lines, shows what a line sits under and counts KSAs', async () => {
+  const user = show(KsaDeriver, withKsa)
+  expect(screen.getByRole('option', { name: '1 Boil water (1 KSA)' })).toBeTruthy()
+  await user.click(button(/Next line/))
+  const status = screen.getByText('Line 2 of 2').parentElement!
+  expect(status.getAttribute('role')).toBe('status')
+  expect(within(status).getByText('1 Boil water')).toBeTruthy()
+  expect(within(status).getByRole('heading').textContent).toBe('1.a Fill the kettle')
+  await user.click(button(/Next line/))
+  expect(screen.getByText('Line 2 of 2')).toBeTruthy()
+  await user.selectOptions(screen.getByLabelText('Go to line'), a.id)
+  expect(screen.getByText('Line 1 of 2')).toBeTruthy()
+})
+
+it('reuses a KSA, and removing it from a line keeps it', async () => {
+  const user = show(KsaDeriver, withKsa)
+  await user.click(button(/Next line/))
+  await user.selectOptions(screen.getByLabelText(/already have/), 'S: Know how to judge a rolling boil')
+  await user.click(button(/Use it/))
+  expect(m.ksas(now)).toHaveLength(1)
+  expect(ksa().links.map((l) => l.to)).toEqual([a.id, b.id])
+  await user.click(button(/Remove from this line/))
+  expect(ksa().links.map((l) => l.to)).toEqual([a.id])
+})
+
+it.each([['deriver', KsaDeriver], ['list', KsaList]])('shows a changed line in the %s until it is still right', async (_, Screen) => {
+  const user = show(Screen, m.setValue(withKsa, a.id, 'text', 'Heat water'))
+  expect(screen.getByText('Needs review.').parentElement!.textContent).toBe(
+    'Needs review. Line 1 said “Boil water”. It now says “Heat water”.',
+  )
+  await user.click(button(/Still right/))
+  expect(screen.queryByText('Needs review.')).toBeNull()
+  expect(ksa().values.text).toBe('judge a rolling boil')
+})
+
+it.each([['deriver', KsaDeriver], ['list', KsaList]])('shows a removed line in the %s and removes its link', async (_, Screen) => {
+  const user = show(Screen, m.removeItem(m.addKsa(lines, b.id, 'K', 'fill marks'), b.id))
+  expect(screen.getByText(/line was removed: “Fill the kettle”/)).toBeTruthy()
+  await user.click(button(/Remove the link/))
+  expect(screen.queryByText('Needs review.')).toBeNull()
+  expect(ksa().links).toEqual([])
+})
+
+it('falls back when the current line goes', async () => {
+  let update!: (p: m.Project) => void
+  function Wrapper() {
+    const [project, setProject] = useState(lines)
+    update = setProject
+    return <KsaDeriver project={project} update={setProject} />
+  }
+  const { rerender } = render(<Wrapper />)
+  await userEvent.click(button(/Next line/))
+  update(m.removeItem(lines, b.id))
+  rerender(<Wrapper />)
+  expect(await screen.findByText('Line 1 of 1')).toBeTruthy()
+})
+
+it('asks for the outline first when it is empty', () => {
+  show(KsaDeriver, m.blankProject('sample'))
+  expect(screen.getByText(/Write the outline first/)).toBeTruthy()
+})
+
+it('edits, retypes and removes a KSA in the list', async () => {
+  const user = show((p) => <KsaList {...p} readBack="Can they “{text}”?" />, withKsa)
+  expect(screen.getByText('Can they “judge a rolling boil”?')).toBeTruthy()
+  await user.type(screen.getByLabelText('Know how to'), ' safely')
+  expect(ksa().values.text).toBe('judge a rolling boil safely')
+  await user.selectOptions(screen.getByLabelText('Type'), 'Knowledge')
+  expect(ksa().values.type).toBe('K')
+  expect(document.activeElement).toBe(screen.getByLabelText('Type'))
+  expect(screen.queryByText(/Does this read well/)).toBeNull()
+  await user.click(button(/Remove/))
+  expect(m.ksas(now)).toEqual([])
+  expect(screen.getByText(/No KSAs yet/)).toBeTruthy()
+})
+
+it('merges two KSAs edited into the same one', async () => {
+  const user = show(KsaList, m.addKsa(m.addKsa(withKsa, a.id, 'S', 'pour'), b.id, 'S', 'pour'))
+  const field = screen.getAllByLabelText('Know how to')[1]!
+  await user.clear(field)
+  await user.type(field, 'Judge a rolling boil')
+  await user.click(screen.getAllByRole('button', { name: /Merge them/ })[0]!)
+  expect(m.ksas(now)).toHaveLength(1)
+  expect(ksa().links.map((l) => l.to)).toEqual([a.id, b.id])
+  expect(screen.queryByText(/looks the same/)).toBeNull()
+})
+
+it('mergeKsa keeps what was seen and repoints links from other items', () => {
+  let p = m.addKsa(m.addKsa(withKsa, b.id, 'A', 'pour'), a.id, 'A', 'pour')
+  const [keep, drop] = m.ksas(p) as [m.Item, m.Item]
+  p = m.link(p, b.id, 'later', drop.id)
+  p = m.setValue(p, b.id, 'text', 'Fill it')
+  const merged = mergeKsa(p, keep.id, drop.id)
+  expect(m.ksas(merged)[0]!.links.map((l) => l.seen)).toEqual(['Boil water', 'Fill the kettle'])
+  expect(m.find(merged, b.id)!.links).toEqual([{ field: 'later', to: keep.id, seen: m.ksaLabel(drop) }])
+  expect(mergeKsa(p, keep.id, keep.id)).toBe(p)
+})

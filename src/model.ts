@@ -1,0 +1,254 @@
+// The project and every change to it, as pure functions. Nothing here knows about React or a course.
+
+export const KINDS = ['performance', 'task', 'step', 'decision', 'ksa'] as const
+export type Kind = (typeof KINDS)[number]
+export type KsaType = 'K' | 'S' | 'A'
+
+/** `seen` is the source's text when this link was made or last reviewed. */
+export type Link = { field: string; to: string; seen: string }
+
+/** Sibling order is array order. An item's id never changes; its number is only its position. */
+export type Item = { id: string; kind: Kind; parent?: string; values: Record<string, string>; links: Link[] }
+
+export type Project = { version: 1; packId: string; name: string; items: Item[] }
+
+export type OutlineLine = { item: Item; depth: number; number: string; path: string }
+
+export type Review = { item: Item; link: Link; was: string; now: string | null }
+
+export type Move = 'up' | 'down' | 'in' | 'out'
+
+/** The field on a KSA that holds the outline lines needing it. */
+export const REQUIRED_BY = 'requiredBy'
+
+export function newItem(kind: Kind, values: Record<string, string> = {}, parent?: string): Item {
+  return { id: `${kind}_${crypto.randomUUID().slice(0, 8)}`, kind, ...(parent && { parent }), values, links: [] }
+}
+
+export function blankProject(packId: string): Project {
+  return { version: 1, packId, name: 'Untitled training', items: [newItem('performance')] }
+}
+
+// Reading
+
+export function find(p: Project, id: string | undefined): Item | undefined {
+  return p.items.find((i) => i.id === id)
+}
+
+export function isOutline(item: Item): boolean {
+  return item.kind === 'task' || item.kind === 'step' || item.kind === 'decision'
+}
+
+/** Outline lines under `parent`, or the tasks when there is none. */
+export function childrenOf(p: Project, parent?: string): Item[] {
+  return p.items.filter((i) => isOutline(i) && i.parent === parent)
+}
+
+export function ksas(p: Project): Item[] {
+  return p.items.filter((i) => i.kind === 'ksa')
+}
+
+const ROMAN = [[10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']] as const
+
+/** 1, a, i, 1, a, i by depth, the way the course's outline form numbers its levels. */
+export function mark(index: number, depth: number): string {
+  let n = index + 1
+  if (depth % 3 === 0) return String(n)
+  let out = ''
+  if (depth % 3 === 1) {
+    for (; n > 0; n = Math.floor((n - 1) / 26)) out = String.fromCharCode(97 + ((n - 1) % 26)) + out
+    return out
+  }
+  for (const [value, letters] of ROMAN) for (; n >= value; n -= value) out += letters
+  return out
+}
+
+/** The outline in reading order, each line with its number ("ii") and its full path ("3.b.ii"). */
+export function outline(p: Project, parent?: string, depth = 0, prefix = ''): OutlineLine[] {
+  return childrenOf(p, parent).flatMap((item, i) => {
+    const number = mark(i, depth)
+    const path = prefix + number
+    return [{ item, depth, number, path }, ...outline(p, item.id, depth + 1, `${path}.`)]
+  })
+}
+
+/** A KSA's text without a leading "know" or "know how to", which its label adds. */
+export function bareKsa(text: string): string {
+  return text.trim().replace(/^know(\s+how\s+to)?\b\s*/i, '')
+}
+
+export function ksaLabel(item: Item): string {
+  const text = bareKsa(item.values.text ?? '')
+  return item.values.type === 'K' ? `K: Know ${text}` : `${item.values.type}: Know how to ${text}`
+}
+
+/** What a dependent item is taken to have read when it links to this one. */
+export function describe(item: Item): string {
+  return item.kind === 'ksa' ? ksaLabel(item) : (item.values.text ?? '').trim()
+}
+
+/** Every link whose source has changed or gone since it was last reviewed. Computed, never stored. */
+export function reviews(p: Project): Review[] {
+  const byId = new Map(p.items.map((i) => [i.id, i]))
+  return p.items.flatMap((item) =>
+    item.links.flatMap((link) => {
+      const source = byId.get(link.to)
+      const now = source ? describe(source) : null
+      return now === link.seen ? [] : [{ item, link, was: link.seen, now }]
+    }),
+  )
+}
+
+export function ksasFor(p: Project, lineId: string): Item[] {
+  return ksas(p).filter((k) => k.links.some((l) => l.field === REQUIRED_BY && l.to === lineId))
+}
+
+// Changing
+
+function change(p: Project, id: string, fn: (item: Item) => Item): Project {
+  return { ...p, items: p.items.map((i) => (i.id === id ? fn(i) : i)) }
+}
+
+export function setValue(p: Project, id: string, field: string, value: string): Project {
+  return change(p, id, (i) => ({ ...i, values: { ...i.values, [field]: value } }))
+}
+
+export function setKind(p: Project, id: string, kind: Kind): Project {
+  return change(p, id, (i) => ({ ...i, kind }))
+}
+
+/** Adds after `after`, or at the end. */
+export function addItem(p: Project, item: Item, after?: string): Project {
+  const at = p.items.findIndex((i) => i.id === after)
+  return { ...p, items: at < 0 ? [...p.items, item] : p.items.toSpliced(at + 1, 0, item) }
+}
+
+/** Removes an item and everything under it. Links to them stay, so what used them gets flagged. */
+export function removeItem(p: Project, id: string): Project {
+  const gone = new Set([id])
+  for (let size = 0; size !== gone.size; ) {
+    size = gone.size
+    for (const i of p.items) if (i.parent && gone.has(i.parent)) gone.add(i.id)
+  }
+  return { ...p, items: p.items.filter((i) => !gone.has(i.id)) }
+}
+
+function reparent(item: Item, parent: string | undefined): Item {
+  const { parent: _, ...rest } = item
+  if (parent === undefined) return { ...rest, kind: 'task' }
+  return { ...rest, parent, kind: item.kind === 'task' ? 'step' : item.kind }
+}
+
+/** Moves an outline line. A line at the top level is a task; one moved under another is a step. */
+export function moveItem(p: Project, id: string, move: Move): Project {
+  const item = find(p, id)
+  if (!item) return p
+  const siblings = childrenOf(p, item.parent)
+  const at = siblings.findIndex((i) => i.id === id)
+
+  if (move === 'up' || move === 'down') {
+    const other = siblings[move === 'up' ? at - 1 : at + 1]
+    if (!other) return p
+    return { ...p, items: p.items.map((i) => (i.id === id ? other : i.id === other.id ? item : i)) }
+  }
+  const rest = { ...p, items: p.items.filter((i) => i.id !== id) }
+  if (move === 'in') {
+    const above = siblings[at - 1]
+    return above ? addItem(rest, reparent(item, above.id)) : p
+  }
+  const parent = find(p, item.parent)
+  return parent ? addItem(rest, reparent(item, parent.parent), parent.id) : p
+}
+
+export function link(p: Project, from: string, field: string, to: string): Project {
+  const source = find(p, to)
+  if (!source) return p
+  return change(p, from, (i) =>
+    i.links.some((l) => l.field === field && l.to === to)
+      ? i
+      : { ...i, links: [...i.links, { field, to, seen: describe(source) }] },
+  )
+}
+
+export function unlink(p: Project, from: string, field: string, to: string): Project {
+  return change(p, from, (i) => ({ ...i, links: i.links.filter((l) => l.field !== field || l.to !== to) }))
+}
+
+/** Accepts a source as it is now. A source that is gone has nothing to accept, so its link goes. */
+export function markReviewed(p: Project, { item, link: l }: Review): Project {
+  const source = find(p, l.to)
+  if (!source) return unlink(p, item.id, l.field, l.to)
+  const seen = describe(source)
+  return change(p, item.id, (i) => ({
+    ...i,
+    links: i.links.map((x) => (x.field === l.field && x.to === l.to ? { ...x, seen } : x)),
+  }))
+}
+
+/** Gives a line a KSA, using the one already in the project when it is the same. */
+export function addKsa(p: Project, lineId: string, type: KsaType, text: string): Project {
+  const bare = bareKsa(text)
+  if (!bare) return p
+  const same = ksas(p).find(
+    (k) => k.values.type === type && bareKsa(k.values.text ?? '').toLowerCase() === bare.toLowerCase(),
+  )
+  if (same) return link(p, same.id, REQUIRED_BY, lineId)
+  const item = newItem('ksa', { type, text: bare })
+  return link(addItem(p, item), item.id, REQUIRED_BY, lineId)
+}
+
+// Files
+
+function bad(why: string): never {
+  throw new Error(`This isn't a project file the app can read: ${why}.`)
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** Reads a project from JSON text, or throws an Error whose message can be shown as it is. */
+export function parseProject(text: string): Project {
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    bad('it is not valid JSON')
+  }
+  if (!isRecord(raw)) bad('it does not hold a project')
+  if (typeof raw.version === 'number' && raw.version > 1) {
+    throw new Error('This project was saved by a newer version of the app.')
+  }
+  if (raw.version !== 1 || typeof raw.packId !== 'string' || typeof raw.name !== 'string' || !Array.isArray(raw.items)) {
+    bad('its main parts are missing')
+  }
+  const items: Item[] = raw.items.map((i: unknown) => {
+    if (!isRecord(i) || typeof i.id !== 'string' || !KINDS.includes(i.kind as Kind)) bad('an item has no id or kind')
+    if (i.parent !== undefined && typeof i.parent !== 'string') bad(`${i.id} has a damaged parent`)
+    if (!isRecord(i.values) || Object.values(i.values).some((v) => typeof v !== 'string')) bad(`${i.id} has damaged values`)
+    if (!Array.isArray(i.links)) bad(`${i.id} has no links`)
+    const links = i.links.map((l: unknown) => {
+      if (!isRecord(l) || typeof l.field !== 'string' || typeof l.to !== 'string' || typeof l.seen !== 'string') {
+        bad(`${i.id} has a damaged link`)
+      }
+      return { field: l.field, to: l.to, seen: l.seen }
+    })
+    return {
+      id: i.id,
+      kind: i.kind as Kind,
+      ...(i.parent !== undefined && { parent: i.parent }),
+      values: i.values as Record<string, string>,
+      links,
+    }
+  })
+  const parents = new Map(items.map((i) => [i.id, i.parent]))
+  if (parents.size !== items.length) bad('two items share an id')
+  for (const i of items) {
+    const seen = new Set<string>()
+    for (let at: string | undefined = i.id; at !== undefined; at = parents.get(at)) {
+      if (!parents.has(at)) bad(`${i.id} sits under an item that is missing`)
+      if (seen.has(at)) bad(`${i.id} sits under itself`)
+      seen.add(at)
+    }
+  }
+  if (!items.some((i) => i.kind === 'performance')) items.unshift(newItem('performance'))
+  return { version: 1, packId: raw.packId, name: raw.name, items }
+}

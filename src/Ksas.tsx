@@ -1,0 +1,368 @@
+import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
+import {
+  addKsa, bareKsa, find, type Item, type KsaType, ksaLabel, ksas, ksasFor, link, markReviewed, outline, type OutlineLine,
+  type Project, removeItem, REQUIRED_BY, type Review, reviews, setValue, unlink,
+} from './model'
+import './ksas.css'
+
+type Props = { project: Project; update: (fn: (p: Project) => Project) => void }
+
+const TYPES: { type: KsaType; one: string; many: string }[] = [
+  { type: 'K', one: 'Knowledge', many: 'Knowledge' },
+  { type: 'S', one: 'Skill', many: 'Skills' },
+  { type: 'A', one: 'Ability', many: 'Abilities' },
+]
+
+const prefix = (type: string | undefined) => (type === 'K' ? 'Know' : 'Know how to')
+const textOf = (item: Item) => item.values.text?.trim() || '(no text yet)'
+const count = (n: number) => `${n} KSA${n === 1 ? '' : 's'}`
+
+function ksaReviews(p: Project): Review[] {
+  return reviews(p).filter((r) => r.item.kind === 'ksa' && r.link.field === REQUIRED_BY)
+}
+
+/** Folds `drop` into `keep`: its links move over, and whatever linked to it links to `keep`. */
+export function mergeKsa(p: Project, keep: string, drop: string): Project {
+  const dropped = find(p, drop)
+  if (!dropped || !find(p, keep) || keep === drop) return p
+  const items = p.items.filter((i) => i.id !== drop).map((i) => {
+    const links = (i.id === keep ? [...i.links, ...dropped.links] : i.links)
+      .map((l) => (l.to === drop ? { ...l, to: keep } : l))
+    return { ...i, links: links.filter((l, n) => links.findIndex((x) => x.field === l.field && x.to === l.to) === n) }
+  })
+  return { ...p, items }
+}
+
+function ReviewNote({ review, path, onDone }: {
+  review: Review
+  path?: string | undefined
+  onDone: (e: MouseEvent<HTMLButtonElement>) => void
+}) {
+  const was = review.was || '(no text)'
+  return (
+    <div className="review ksa-review">
+      <p>
+        <strong>Needs review.</strong>{' '}
+        {review.now === null
+          ? <>This outline line was removed: “{was}”.</>
+          : <>Line {path} said “{was}”. It now says “{review.now || '(no text)'}”.</>}
+      </p>
+      <button type="button" className="button" onClick={onDone}>
+        {review.now === null ? 'Remove the link' : 'Still right'}
+        <span className="visually-hidden"> for {ksaLabel(review.item)}</span>
+      </button>
+    </div>
+  )
+}
+
+export function KsaDeriver({ project, update }: Props) {
+  const lines = outline(project)
+  const [current, setCurrent] = useState({ id: '', at: 0 })
+  const [type, setType] = useState<KsaType>('K')
+  const [text, setText] = useState('')
+  const [picked, setPicked] = useState('')
+  const [note, setNote] = useState('')
+  const radios = useId()
+  const heading = useRef<HTMLHeadingElement>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const reuse = useRef<HTMLSelectElement>(null)
+
+  const pending = ksaReviews(project)
+  const removed = pending.filter((r) => r.now === null)
+  const found = lines.findIndex((l) => l.item.id === current.id)
+  // A line that has gone gives way to whatever now sits in its place.
+  const at = found < 0 ? Math.min(current.at, lines.length - 1) : found
+  const line = lines[at]
+
+  const review = (r: Review) => {
+    update((p) => markReviewed(p, r))
+    heading.current?.focus()
+  }
+
+  const orphans = removed.length > 0 && (
+    <section className="ksa-orphans" aria-label="KSAs whose line was removed">
+      {removed.map((r) => (
+        <div key={r.item.id + r.link.to}>
+          <p className="ksa-label">{ksaLabel(r.item)}</p>
+          <ReviewNote review={r} onDone={() => review(r)} />
+        </div>
+      ))}
+    </section>
+  )
+  if (!line) {
+    return (
+      <div className="ksa">
+        {orphans}
+        <p>Write the outline first. Its lines will then show here one at a time.</p>
+      </div>
+    )
+  }
+
+  const lineId = line.item.id
+  const above: OutlineLine[] = []
+  for (let id = line.item.parent; id; id = find(project, id)?.parent) {
+    const parent = lines.find((l) => l.item.id === id)
+    if (parent) above.unshift(parent)
+  }
+  const here = ksasFor(project, lineId)
+  const others = ksas(project).filter((k) => !here.includes(k))
+  const reusable = others.some((k) => k.id === picked) ? picked : ''
+
+  const go = (n: number) => {
+    const to = lines[n]
+    if (!to) return
+    setCurrent({ id: to.item.id, at: n })
+    setNote('')
+  }
+  const add = (e: FormEvent) => {
+    e.preventDefault()
+    field.current?.focus()
+    if (!bareKsa(text)) return
+    const next = addKsa(project, lineId, type, text)
+    setNote(
+      next.items.length > project.items.length ? 'Added.'
+        : ksasFor(next, lineId).length > here.length ? 'You already had this one, so this line now uses it too.'
+          : 'This line already has that one.',
+    )
+    update((p) => addKsa(p, lineId, type, text))
+    setText('')
+  }
+
+  return (
+    <div className="ksa">
+      {orphans}
+
+      <div className="ksa-nav">
+        {/* aria-disabled, not disabled: a button that goes disabled under the keyboard loses focus. */}
+        <button type="button" className="button" aria-disabled={at === 0} onClick={() => go(at - 1)}>Previous line</button>
+        <button type="button" className="button" aria-disabled={at === lines.length - 1} onClick={() => go(at + 1)}>
+          Next line
+        </button>
+        <label className="ksa-jump">
+          <span>Go to line</span>
+          <select value={lineId} onChange={(e) => go(lines.findIndex((l) => l.item.id === e.target.value))}>
+            {lines.map((l) => {
+              const n = ksasFor(project, l.item.id).length
+              const flag = pending.some((r) => r.link.to === l.item.id) ? ', needs review' : ''
+              return <option key={l.item.id} value={l.item.id}>{l.path} {textOf(l.item)}{n > 0 && ` (${count(n)}${flag})`}</option>
+            })}
+          </select>
+        </label>
+      </div>
+
+      <div className="ksa-line" role="status">
+        <p className="muted small">Line {at + 1} of {lines.length}</p>
+        {above.map((l) => <p key={l.item.id} className="muted">{l.path} {textOf(l.item)}</p>)}
+        <h3>{line.path} {textOf(line.item)}</h3>
+      </div>
+
+      <section>
+        <h4 ref={heading} tabIndex={-1}>KSAs for this line</h4>
+        {here.length === 0 && <p className="muted">None on this line. That’s normal, many lines don’t need one.</p>}
+        <ul className="ksa-rows">
+          {here.map((k) => {
+            const changed = pending.find((r) => r.item.id === k.id && r.link.to === lineId)
+            return (
+              <li key={k.id}>
+                <div className="ksa-row">
+                  <p className="ksa-label">{ksaLabel(k)}</p>
+                  <button
+                    type="button"
+                    className="quiet danger"
+                    onClick={() => {
+                      update((p) => unlink(p, k.id, REQUIRED_BY, lineId))
+                      setNote('Removed from this line. The KSA is still in your list.')
+                      heading.current?.focus()
+                    }}
+                  >
+                    Remove from this line<span className="visually-hidden">: {ksaLabel(k)}</span>
+                  </button>
+                </div>
+                {changed && <ReviewNote review={changed} path={line.path} onDone={() => review(changed)} />}
+              </li>
+            )
+          })}
+        </ul>
+        <p className="ksa-note muted small" role="status">{note}</p>
+      </section>
+
+      <form className="ksa-add" onSubmit={add}>
+        <h4>Add a KSA</h4>
+        <fieldset>
+          <legend className="visually-hidden">Type</legend>
+          {TYPES.map((t) => (
+            <label key={t.type}>
+              <input type="radio" name={radios} checked={type === t.type} onChange={() => setType(t.type)} />
+              {t.one}
+            </label>
+          ))}
+        </fieldset>
+        <div className="ksa-entry">
+          <label>
+            <span>{prefix(type)}</span>
+            <input ref={field} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
+          </label>
+          <button className="primary">Add</button>
+        </div>
+      </form>
+
+      {others.length > 0 && (
+        <div className="ksa-entry">
+          <label>
+            <span>Or use one you already have</span>
+            <select ref={reuse} value={reusable} onChange={(e) => setPicked(e.target.value)}>
+              <option value="">Choose a KSA</option>
+              {TYPES.map((t) => {
+                const group = others.filter((k) => k.values.type === t.type)
+                return group.length > 0 && (
+                  <optgroup key={t.type} label={t.many}>
+                    {group.map((k) => <option key={k.id} value={k.id}>{ksaLabel(k)}</option>)}
+                  </optgroup>
+                )
+              })}
+            </select>
+          </label>
+          <button
+            type="button"
+            className="button"
+            disabled={!reusable}
+            onClick={() => {
+              update((p) => link(p, reusable, REQUIRED_BY, lineId))
+              setNote('Added.')
+              const next = others.length > 1 ? reuse.current : heading.current
+              next?.focus()
+            }}
+          >
+            Use it
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function KsaList({ project, update, readBack }: Props & { readBack?: string | undefined }) {
+  const lines = outline(project)
+  const all = ksas(project)
+  const pending = ksaReviews(project)
+  const summary = useRef<HTMLParagraphElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const retyped = useRef('')
+
+  // A new type moves the row to another group, which would drop the keyboard's place.
+  useEffect(() => {
+    if (!retyped.current) return
+    list.current?.querySelector<HTMLSelectElement>(`#type-${CSS.escape(retyped.current)}`)?.focus()
+    retyped.current = ''
+  })
+
+  const sameAs = (k: Item) =>
+    bareKsa(k.values.text ?? '')
+      ? all.filter((x) => x.id !== k.id && ksaLabel(x).toLowerCase() === ksaLabel(k).toLowerCase())
+      : []
+  const focusRow = (e: MouseEvent<HTMLButtonElement>) => e.currentTarget.closest('li')?.focus()
+
+  return (
+    <div className="ksa" ref={list}>
+      <p ref={summary} tabIndex={-1} role="status" className="muted">
+        {all.length === 0 ? 'No KSAs yet. Add them to the outline lines that need them.' : `${count(all.length)} in this project.`}
+        {all.some((k) => sameAs(k).length > 0) && ' Some look the same and can be merged.'}
+      </p>
+      {TYPES.map(({ type, many }) => {
+        const group = all.filter((k) => k.values.type === type)
+        return group.length > 0 && (
+          <section key={type}>
+            <h3>{type}: {many} ({group.length})</h3>
+            <ul className="ksa-rows">
+              {group.map((k) => {
+                const text = k.values.text ?? ''
+                const same = sameAs(k)
+                const needs = lines.filter((l) => k.links.some((x) => x.field === REQUIRED_BY && x.to === l.item.id))
+                return (
+                  <li key={k.id} tabIndex={-1}>
+                    <div className="ksa-edit">
+                      <label className="ksa-text">
+                        <span>{prefix(type)}</span>
+                        <textarea
+                          rows={1}
+                          value={text}
+                          onChange={(e) => update((p) => setValue(p, k.id, 'text', e.target.value.replace(/\s*\n\s*/g, ' ')))}
+                          onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+                          onBlur={() => bareKsa(text) !== text && update((p) => setValue(p, k.id, 'text', bareKsa(text)))}
+                        />
+                      </label>
+                      <label>
+                        <span>Type</span>
+                        <select
+                          id={`type-${k.id}`}
+                          value={type}
+                          onChange={(e) => {
+                            retyped.current = k.id
+                            update((p) => setValue(p, k.id, 'type', e.target.value))
+                          }}
+                        >
+                          {TYPES.map((t) => <option key={t.type} value={t.type}>{t.one}</option>)}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        className="quiet danger"
+                        onClick={(e) => {
+                          const li = e.currentTarget.closest('li')
+                          const next = li?.nextElementSibling ?? li?.previousElementSibling ?? summary.current
+                          if (next instanceof HTMLElement) next.focus()
+                          update((p) => removeItem(p, k.id))
+                        }}
+                      >
+                        Remove<span className="visually-hidden"> {ksaLabel(k)}</span>
+                      </button>
+                    </div>
+                    {readBack && type !== 'K' && bareKsa(text) && (
+                      <p className="muted">{readBack.replace('{text}', () => bareKsa(text))}</p>
+                    )}
+                    {same.length > 0 && (
+                      <div className="ksa-same">
+                        <p>This looks the same as another KSA in the list.</p>
+                        <button
+                          type="button"
+                          className="button"
+                          onClick={(e) => {
+                            focusRow(e)
+                            update((p) => same.reduce((q, x) => mergeKsa(q, k.id, x.id), p))
+                          }}
+                        >
+                          Merge them<span className="visually-hidden"> into {ksaLabel(k)}</span>
+                        </button>
+                      </div>
+                    )}
+                    {pending.filter((r) => r.item.id === k.id).map((r) => (
+                      <ReviewNote
+                        key={r.link.to}
+                        review={r}
+                        path={lines.find((l) => l.item.id === r.link.to)?.path}
+                        onDone={(e) => {
+                          focusRow(e)
+                          update((p) => markReviewed(p, r))
+                        }}
+                      />
+                    ))}
+                    {needs.length === 0 ? (
+                      <p className="muted small">No outline line needs this KSA now.</p>
+                    ) : (
+                      <div className="small">
+                        <p className="muted">Needed by</p>
+                        <ul className="ksa-needs">
+                          {needs.map((l) => <li key={l.item.id}>{l.path} {textOf(l.item)}</li>)}
+                        </ul>
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )
+      })}
+    </div>
+  )
+}

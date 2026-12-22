@@ -1,0 +1,78 @@
+{
+  "id": "sample",
+  "title": "Sample course",
+  "steps": [
+    {
+      "id": "task-analysis",
+      "title": "Task analysis",
+      "summary": "Describe one performance as tasks, steps and decisions.",
+      "sections": [
+        {
+          "id": "performance",
+          "title": "Performance, trigger and end",
+          "intro": "Say what is being trained, what starts it and what finishes it.",
+          "type": "form",
+          "kind": "performance",
+          "fields": [
+            { "id": "job", "label": "Job", "type": "text" },
+            { "id": "text", "label": "Performance to be trained", "type": "text", "hints": [
+              { "text": "Pick one performance, small enough to teach in a session.", "source": "Sample pack" }
+            ] },
+            { "id": "trigger", "label": "Trigger", "type": "longtext" },
+            { "id": "end", "label": "End", "type": "longtext" }
+          ]
+        },
+        {
+          "id": "outline",
+          "title": "Task outline",
+          "intro": "List the tasks, then the steps and decisions inside each one.",
+          "type": "outline",
+          "hints": [
+            { "text": "Use a decision when what happens next depends on the answer.", "source": "Sample pack" }
+          ]
+        }
+      ],
+      "document": {
+        "title": "Task Analysis",
+        "parts": [
+          { "type": "field", "kind": "performance", "field": "job", "label": "Job" },
+          { "type": "field", "kind": "performance", "field": "text", "label": "Performance to be trained" },
+          { "type": "heading", "text": "Outline" },
+          { "type": "field", "kind": "performance", "field": "trigger", "label": "Trigger" },
+          { "type": "outline", "ksas": false },
+          { "type": "field", "kind": "performance", "field": "end", "label": "End" }
+        ]
+      }
+    },
+    {
+      "id": "ksas",
+      "title": "KSA derivation",
+      "summary": "Name what someone must know or be able to do for each line.",
+      "sections": [
+        {
+          "id": "derive",
+          "title": "KSAs for each step",
+          "intro": "Go through the outline one line at a time. Some lines need nothing.",
+          "type": "ksas",
+          "hints": [{ "text": "Reuse a KSA you already have when it is the same one.", "source": "Sample pack" }]
+        },
+        {
+          "id": "unique",
+          "title": "Unique KSAs",
+          "intro": "Read the whole list once and tidy the wording.",
+          "type": "ksaList"
+        }
+      ],
+      "document": {
+        "title": "Task Analysis with KSAs",
+        "parts": [
+          { "type": "field", "kind": "performance", "field": "text", "label": "Performance to be trained" },
+          { "type": "heading", "text": "Outline" },
+          { "type": "field", "kind": "performance", "field": "trigger", "label": "Trigger" },
+          { "type": "outline", "ksas": true },
+          { "type": "field", "kind": "performance", "field": "end", "label": "End" }
+        ]
+      }
+    }
+  ]
+}
