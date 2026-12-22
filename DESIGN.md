@@ -148,7 +148,7 @@ Cool neutrals with one clear blue. Every other color has one meaning. The frontm
 - **Removal Red** (`danger`): the text of buttons that remove or replace work. It is never a fill.
 
 ### Types of KSA
-A small letter on a tint, in the line list, the KSA rows, the type choice and the headings of the KSA list.
+A small letter on a tint wherever a KSA is named on a working screen: lists, entry titles, choices, the type choice and the headings of the KSA list. In the drawing and on finished pages “K:” stays as text, as the course writes it, and only the letter and its colon are colored, at 600. Menus, review notes and messages stay plain.
 - **Knowledge Violet** (`k`, `k-tint`)
 - **Skill Pink** (`s`, `s-tint`)
 - **Ability Teal** (`a`, `a-tint`)
@@ -156,11 +156,11 @@ A small letter on a tint, in the line list, the KSA rows, the type choice and th
 ### Neutral
 - **Surface** (`bg`): the work area, top bar, fields and the sheet of a finished page.
 - **Canvas** (`canvas`): behind the drawing and the sheet.
-- **Menu Grey** (`panel`): the menu, and the outline line in use.
+- **Menu Grey** (`panel`): the menu, and the outline or KSA line in use.
 - **Hover Veil** (`hover`): menu items under the pointer.
 - **Hairline** (`line`): dividers and edges that only separate.
 - **Control Line** (`field-line`): the border of fields, choices, secondary buttons and drawn boxes. It is darker than a hairline so a control can be found.
-- **Ink** (`ink`): main text, and the outline of task boxes.
+- **Ink** (`ink`): main text, the outline of task boxes, and the fill of a message bar.
 - **Muted** (`muted`): intros, hints, sources, counts and numbers.
 - **Known Grey** (`known`): the fill of a box that learners already know.
 
@@ -186,7 +186,7 @@ A small letter on a tint, in the line list, the KSA rows, the type choice and th
 - **Body** (400, 0.875rem, 1.5): the whole interface. Field labels are the same size at 600.
 
 ### Named Rules
-**The Three Sizes Rule.** 14px for the interface, 16px for what the person writes, 20px for titles. Only the finished page, the start page and the 12px letter of a KSA's type have others.
+**The Three Sizes Rule.** 14px for the interface, 16px for what the person writes, 20px for titles. Only the finished page, the start page and the letter of a KSA's type have others. The letter is 12px, or 14px beside an entry's title.
 
 **The Writer First Rule.** What the person types is at least 1rem. Labels, hints and menus around it are smaller.
 
@@ -233,8 +233,8 @@ Plain and clear. The label says what the button does.
 - **Primary:** blue fill. The one next piece of work.
 - **Secondary:** no fill, control-line border, ink text. Every other action.
 - **Quiet:** no border, blue text, 2rem tall. Small actions that repeat, such as those on a row. In the top bar the text is ink.
-- **Removal:** a secondary or quiet button with red text, or a grey × at the right of a row that turns red under the pointer.
-- **Hover / Focus:** fills change over 150ms. Focus is a 2px blue outline, 2px away. Reduced motion turns transitions off.
+- **Removal:** a secondary or quiet button with red text, or a grey × at the right of a row that turns red under the pointer. In the list of unique KSAs it is the word “Remove”, because it removes the KSA from the whole project.
+- **Hover / Focus:** fills change over 150ms. Focus is a 2px blue outline, 2px away. On a message bar it takes the bar's text color, because blue can't be seen there. Reduced motion turns transitions off.
 - **Disabled:** 45% opacity.
 
 The link to the next section is primary only when the current section is finished. Until then it is secondary, and an unfinished form shows no primary button. On a finished page, "Print or save as PDF" is primary only when nothing is blank or waiting for review.
@@ -243,7 +243,9 @@ The link to the next section is primary only when the current section is finishe
 - **Style:** surface fill, control-line border, 8px corners, text at 1rem. The label sits above, with hints between label and field.
 - **Focus:** the border and outline turn blue.
 - **Text areas:** grow with what is typed.
-- **Outline lines:** no border at rest, so the outline reads as text. A hairline shows on hover, and the line in use gets a grey background.
+- **Outline lines:** no border at rest, so the outline reads as text. A hairline shows on hover, and the line in use gets a grey background. “Decision” stays in sight on every decision line, as plain ink text with no fill.
+- **KSA lines:** like outline lines, with “Know” or “Know how to” in muted text inside the line, and long text wrapping under it. The type and “Remove” show only on the line in use: in reserved space on wide screens, below the line on narrow or touch screens. At the right, “2 lines” opens what needs the KSA, and a small open circle marks one with no text.
+- **Tips:** ink text under the field with a small info icon. A tip hides while its field is being typed in.
 
 ### Choices
 A full-width row for each answer, at least 2.75rem tall, with a control-line border. The whole row can be clicked. The checked row gets a blue border and blue wash. A row that can't be chosen loses its strong border and says why.
@@ -251,16 +253,19 @@ A full-width row for each answer, at least 2.75rem tall, with a control-line bor
 ### Navigation
 Steps are numbered, and a green tick takes the number's place when one is done. Sections are listed under the current step, which is bold. The current page has a blue wash and blue text. At the right sits a count such as 3/8 for what is started elsewhere, or an amber flag with the number to review, which opens the first one.
 
-The project's name in the top bar opens a menu with its name to edit, “Open a project file” and “New training”.
+The project's name in the top bar opens a menu with its name to edit, “Open a project file” and “New training”. Export keeps its place when “Saved in this browser” isn't shown.
+
+### Message
+A bar of `ink` with `bg` text and a warning icon, so it flips in the dark theme. It says that work isn't being saved or that a file can't be opened. Its button takes the bar's text color, with an underline on hover.
 
 ### Review Note
 Amber border and tint, 8px corners. It opens with "Needs review.", says what the source was and, unless that is already the title above it, what it is now. It ends in one secondary button that settles it.
 
 ### Entry Walker
-This is the signature pattern. Beside a list, the screen's title and the entry's title share a line. Beside a drawing, the “Box 1 of 13” menu comes above the entry's title. A count such as “10 of 22 looked at” ends the screen's title line. The question panel holds the entry's name and the choices or fields. "Previous" and "Next" sit in a bar at its foot and never move. The map beside it is the drawing or the line list, and picking anything there opens its question. In the list, the current line has the blue wash, a small open circle marks a line still to do, and finished lines have no mark.
+This is the signature pattern. Beside a list, the screen's title and the entry's title share a line. Beside a drawing, the “Box 1 of 13” menu comes above the entry's title. A count such as “10 of 22 looked at” ends the screen's title line. The question panel holds the entry's name and the choices or fields. A KSA's name starts with its letter, and a long one wraps under itself. "Previous" and "Next" sit in a bar at its foot and never move. The map beside it is the drawing or the line list, and picking anything there opens its question. In the list, the current line has the blue wash, a small open circle marks a line still to do, and finished lines have no mark.
 
 ### Finished Page
-A white sheet on the canvas, set for reading. A bar above it holds what is blank or needs review, then the print button. Print drops the interface and the sheet's border, and always uses the light colors.
+A white sheet on the canvas, set for reading. A bar above it holds what is blank or needs review, then the print button. Print drops the interface and the sheet's border, and always uses the light colors. The letter of a KSA's type keeps its color in print.
 
 ## Do's and Don'ts
 

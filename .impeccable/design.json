@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T05:40:36.000Z",
+  "generatedAt": "2026-12-22T07:00:29.000Z",
   "title": "Design System: Training builder",
   "extensions": {
     "colorMeta": {
@@ -519,9 +519,9 @@
     {
       "name": "KSA Letter",
       "kind": "chip",
-      "description": "Knowledge, skill or ability: a letter on its own color.",
-      "html": "<span class=\"ds-types\"><span class=\"ds-type\" data-type=\"K\">K</span><span class=\"ds-type\" data-type=\"S\">S</span><span class=\"ds-type\" data-type=\"A\">A</span></span>",
-      "css": ".ds-types { display: inline-flex; gap: 0.25rem; } .ds-type { flex: none; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 4px; background: var(--k-tint); color: var(--k); font: 600 0.75rem/1 var(--sans); } .ds-type[data-type=\"S\"] { background: var(--s-tint); color: var(--s); } .ds-type[data-type=\"A\"] { background: var(--a-tint); color: var(--a); }"
+      "description": "Knowledge, skill or ability: a letter on its own color, larger beside an entry’s title. In the drawing and on finished pages “K:” stays as text and only the letter is colored.",
+      "html": "<div class=\"ds-ksa\"><p class=\"ds-t\"><span class=\"ds-type\" data-type=\"A\">A</span><span>Know how to repot</span></p><p><span class=\"ds-type\" data-type=\"K\">K</span><span>Know parts of a plant</span></p><p><span class=\"ds-type\" data-type=\"S\">S</span><span>Know how to use scissors</span></p><p><span><b>K:</b> Know parts of a plant</span></p></div>",
+      "css": ".ds-ksa { display: grid; gap: 0.5rem; color: var(--ink); font: 400 0.875rem/1.5 var(--sans); } .ds-ksa p { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; } .ds-ksa b { color: var(--k); font-weight: 600; } .ds-type { flex: none; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 4px; background: var(--k-tint); color: var(--k); font: 600 0.75rem/1 var(--sans); } .ds-type[data-type=\"S\"] { background: var(--s-tint); color: var(--s); } .ds-type[data-type=\"A\"] { background: var(--a-tint); color: var(--a); } .ds-ksa .ds-t { font-size: 1.25rem; font-weight: 600; line-height: 1.3; } .ds-t .ds-type { width: 1.5rem; height: 1.5rem; font-size: 0.875rem; }"
     },
     {
       "name": "Type Switch",
@@ -536,6 +536,27 @@
       "description": "Every entry of a walker. The current line has the blue wash, an open circle marks a line still to do, and a finished line has no mark.",
       "html": "<div class=\"ds-list\"><button><span>a.</span>Tip the pot on its side<span class=\"ds-type\" data-type=\"A\">A</span></button><button aria-current=\"true\"><span>b.</span>Lift out the plant<i></i></button><button><span>c.</span>Check the roots<i></i></button></div>",
       "css": ".ds-list { width: 22rem; } .ds-list button { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; width: 100%; padding: 6px 0.75rem; border: 0; border-radius: var(--radius); background: none; color: var(--ink); font: 400 1rem/1.5rem var(--sans); text-align: start; cursor: pointer; } .ds-list button:hover { background: var(--hover); } .ds-list button[aria-current] { background: var(--accent-tint); } .ds-list button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; } .ds-list button > span:first-child { color: var(--muted); } .ds-list i { width: 9px; height: 9px; box-sizing: content-box; margin: 0 5px; border: 1.5px solid var(--field-line); border-radius: 50%; } .ds-type { flex: none; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 4px; background: var(--k-tint); color: var(--k); font: 600 0.75rem/1 var(--sans); } .ds-type[data-type=\"S\"] { background: var(--s-tint); color: var(--s); } .ds-type[data-type=\"A\"] { background: var(--a-tint); color: var(--a); }"
+    },
+    {
+      "name": "KSA Line",
+      "kind": "custom",
+      "description": "One unique KSA. The type and Remove show only on the line in use, in reserved space.",
+      "html": "<div class=\"ds-lines\"><p><span><i>Know</i> parts of a plant</span><button class=\"ds-tool\">Knowledge</button><button class=\"ds-tool ds-remove\">Remove</button><button>1 line<svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M4 6l4 4 4-4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button></p><p><span><i>Know</i> signs of root rot</span><button class=\"ds-tool\">Knowledge</button><button class=\"ds-tool ds-remove\">Remove</button><button>2 lines<svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M4 6l4 4 4-4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button></p></div>",
+      "css": ".ds-lines { width: 32rem; max-width: 100%; color: var(--ink); font: 400 1rem/1.5 var(--sans); } .ds-lines p { display: flex; align-items: center; gap: 0.25rem; margin: 0; padding: 3px 0.5rem; border-radius: var(--radius); } .ds-lines p > span { flex: 1; } .ds-lines i { color: var(--muted); font-style: normal; } .ds-lines p:is(:hover, :focus-within) { background: var(--panel); } .ds-lines button { display: inline-flex; align-items: center; gap: 2px; min-height: 2rem; padding: 0.25rem 0.5rem; border: 0; border-radius: var(--radius); background: none; color: var(--muted); font: 400 0.875rem/1.5 var(--sans); cursor: pointer; } .ds-lines .ds-remove { color: var(--danger); } .ds-lines p:not(:hover, :focus-within) .ds-tool { opacity: 0; } .ds-lines button:hover { background: var(--hover); } .ds-lines button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Tip",
+      "kind": "custom",
+      "description": "Advice on an answer that is already written. It hides while its field is being typed in.",
+      "html": "<p class=\"ds-tip\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 7.5V11M8 5v.01\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>Say more than one word.</p>",
+      "css": ".ds-tip { display: flex; gap: 6px; margin: 0; color: var(--ink); font: 400 0.875rem/1.5 var(--sans); } .ds-tip svg { flex: none; margin-top: 0.15em; }"
+    },
+    {
+      "name": "Message",
+      "kind": "custom",
+      "description": "Work isn’t being saved, or a file can’t be opened. It flips in the dark theme.",
+      "html": "<div class=\"ds-message\"><p><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M8 2.5l6 11H2zM8 7v3M8 11.8v.01\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>This file can’t be opened.</p><button>Dismiss</button></div>",
+      "css": ".ds-message { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.5rem 1rem; background: var(--ink); color: var(--bg); font: 400 0.875rem/1.5 var(--sans); } .ds-message p { display: flex; gap: 0.5rem; margin: 0; } .ds-message svg { flex: none; margin-top: 0.15em; } .ds-message button { min-height: 2.5rem; padding: 0.5rem 1rem; border: 1px solid currentColor; border-radius: var(--radius); background: none; color: inherit; font: 600 0.875rem/1.5 var(--sans); cursor: pointer; } .ds-message button:hover { text-decoration: underline; } .ds-message button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }"
     }
   ],
   "narrative": {
@@ -572,7 +593,7 @@
       },
       {
         "name": "The Three Sizes Rule",
-        "body": "14px for the interface, 16px for what the person writes, 20px for titles. Only the finished page, the start page and the 12px letter of a KSA's type have others.",
+        "body": "14px for the interface, 16px for what the person writes, 20px for titles. Only the finished page, the start page and the letter of a KSA's type have others. The letter is 12px, or 14px beside an entry's title.",
         "section": "typography"
       },
       {
