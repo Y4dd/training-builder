@@ -2,8 +2,9 @@ import { Fragment, useEffect, useId, useMemo, useRef, type CSSProperties, type R
 import { enteringOf, members, nameOf } from './hierarchy'
 import { HierarchyDrawing } from './HierarchyDrawing'
 import { Icon, ICONS } from './Icon'
+import { LetteredName } from './KsaType'
 import { layout, printPage } from './layout'
-import { bareKsa, childrenOf, describe, ksaLabel, ksas, ksasFor, outline, reviews, single, UNTITLED, type Item, type Project, type Review } from './model'
+import { bareKsa, childrenOf, ksaLabel, ksas, ksasFor, outline, reviews, single, UNTITLED, type Item, type Project, type Review } from './model'
 import { isDone } from './progress'
 import { gapsIn, objectiveOf, objectiveValues, targets, tasksWithin, type ObjectiveSection } from './objectives'
 import { grouped, settles, valueOf, type DocPart, type FieldDef, type StepDef } from './pack'
@@ -144,7 +145,7 @@ export function StepDocument({ project, step, onEdit, onReview }: {
     return (
       <section key={target.id} className="doc-objective">
         <h4 id={targetId(target.id)} tabIndex={-1}>{section.noun} {n + 1}</h4>
-        <p className="doc-for">{nameOf(target)}{flagged.has(objectiveOf(project, target.id)?.id ?? '') && <NeedsReview />}</p>
+        <p className="doc-for"><LetteredName item={target} />{flagged.has(objectiveOf(project, target.id)?.id ?? '') && <NeedsReview />}</p>
         <Runs fields={section.fields}>{(f) => row(f.id, f.label, values[f.id])}</Runs>
         {training && row('train', training.question, training[values.train as 'own'])}
         {training && values.train === 'within' && row('within', training.which, inTasks)}
@@ -178,7 +179,7 @@ export function StepDocument({ project, step, onEdit, onReview }: {
             <dl className="doc-field">
               {partly.map((i) => (
                 <Fragment key={i.id}>
-                  <dt>{nameOf(i)} ({part.line!.partly})</dt>
+                  <dt><LetteredName item={i} /> ({part.line!.partly})</dt>
                   <dd>{i.values.enteringNote?.trim() || <span className="doc-unwritten"><span className="no-print">{EMPTY}</span></span>}</dd>
                 </Fragment>
               ))}
@@ -240,7 +241,7 @@ export function StepDocument({ project, step, onEdit, onReview }: {
             <ol data-plain={parts.some((p) => p.type === 'objectives') || undefined}>
               {contents.map((t) => (
                 <li key={t.id}>
-                  <button className="quiet" onClick={() => jumpTo(t.id)}>{t.values.text?.trim() ? describe(t) : EMPTY}</button>
+                  <button className="quiet" onClick={() => jumpTo(t.id)}>{t.values.text?.trim() ? <span><LetteredName item={t} /></span> : EMPTY}</button>
                 </li>
               ))}
             </ol>
@@ -291,7 +292,7 @@ function Lines({ project, ksas, flagged, parent, depth = 0 }: {
           <>
             {needs.length > 0 && (
               <ul className="doc-ksas">
-                {needs.map((k) => <li key={k.id}>{ksaLabel(k)}{flagged.has(k.id) && <NeedsReview />}</li>)}
+                {needs.map((k) => <li key={k.id}><LetteredName item={k} text={ksaLabel(k)} />{flagged.has(k.id) && <NeedsReview />}</li>)}
               </ul>
             )}
             <Lines project={project} ksas={ksas} flagged={flagged} parent={item.id} depth={depth + 1} />

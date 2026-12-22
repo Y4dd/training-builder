@@ -26,6 +26,10 @@
 .hierarchy-line path { stroke: var(--ink); stroke-width: 2; }
 .hierarchy .hierarchy-line text { font-weight: 600; }
 
+/* The KSAs that a task's own lines already put under it. */
+.under { display: grid; gap: var(--s1); color: var(--muted); }
+.under ul { display: grid; gap: var(--s1); padding: 0; list-style: none; color: var(--ink); }
+
 .hierarchy-key { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); padding: var(--s2) var(--s5); color: var(--muted); font-size: var(--ui); }
 .hierarchy-key span { display: flex; align-items: center; gap: var(--s2); }
 .hierarchy-key i { width: 18px; height: 12px; border: 1px solid var(--field-line); border-radius: 3px; background: var(--bg); }

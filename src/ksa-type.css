@@ -5,3 +5,10 @@
 }
 .ksa-type[data-type='S'] { background: var(--s-tint); color: var(--s); }
 .ksa-type[data-type='A'] { background: var(--a-tint); color: var(--a); }
+/* Beside the name, so a long one wraps under itself and not under the letter. */
+.has-type { display: flex; align-items: baseline; gap: var(--s2); }
+
+/* In the drawing and on the finished pages, "K:" as the course writes it. `fill` is for the drawing. */
+.letter { color: var(--k); fill: var(--k); font-weight: 600; }
+.letter[data-type='S'] { color: var(--s); fill: var(--s); }
+.letter[data-type='A'] { color: var(--a); fill: var(--a); }

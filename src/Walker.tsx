@@ -40,7 +40,7 @@ export function Empty({ href, label = 'Write the outline', children }: { href: s
   )
 }
 
-export type Row = Entry & { label: string; number: string; depth?: number; note?: ReactNode }
+export type Row = Entry & { label: ReactNode; number: string; depth?: number; note?: ReactNode }
 
 /** Every entry, as a list to jump around in. One stop for the keyboard, with the arrow keys inside it. */
 export function EntryList({ label, doneWord, rows, at, onGo }: {
@@ -87,12 +87,14 @@ export function EntryList({ label, doneWord, rows, at, onGo }: {
 }
 
 /** A question about one entry at a time, with `side` as the map of all of them. */
-export function Walker({ noun, doneWord, entries, walk, title, above, onLeave, after, guidance, side, children }: {
+export function Walker({ noun, doneWord, entries, walk, title, name = title, above, onLeave, after, guidance, side, children }: {
   noun: string
   doneWord: string
   entries: Entry[]
   walk: { at: number; go: (n: number) => void; heading: React.RefObject<HTMLHeadingElement | null> }
   title: string
+  /** The title as it is shown, if that is more than text. */
+  name?: ReactNode
   above?: ReactNode
   /** Called for the entry being left. */
   onLeave?: () => void
@@ -136,7 +138,7 @@ export function Walker({ noun, doneWord, entries, walk, title, above, onLeave, a
           </div>
           <div className="walk-title">
             {above}
-            <h2 ref={heading} tabIndex={-1}>{title}</h2>
+            <h2 ref={heading} tabIndex={-1}>{name}</h2>
           </div>
           {children}
           {guidance && <div className="walk-guidance">{guidance}</div>}

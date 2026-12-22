@@ -62,7 +62,22 @@ it('puts KSAs under their line only when the pack asks for them', () => {
   show(sample, derivation)
   const line = screen.getByText('Measure the width of the current pot')
   expect(line.nextElementSibling!.textContent).toBe('A: Know how to read a tape measure')
-  expect(screen.getAllByText('A: Know how to judge resistance by feel')).toHaveLength(2)
+  expect(screen.getAllByText((_, el) => el!.matches('li') && el!.textContent === 'A: Know how to judge resistance by feel')).toHaveLength(2)
+})
+
+it('colors only the letter of a KSA that is written, in the outline and the drawing', () => {
+  const rot = ksas(sample).find((k) => k.values.text === 'signs of root rot')!
+  const letters = (project: Project, step: typeof analysis) => {
+    const { container, unmount } = show(project, step)
+    const found = [...container.querySelectorAll<HTMLElement>('.letter')].map((el) => [el.textContent, el.dataset.type, el.parentElement!.textContent])
+    unmount()
+    return found
+  }
+  const skill = setValue(sample, rot.id, 'type', 'S')
+  expect(letters(skill, derivation)).toContainEqual(['S:', 'S', 'S: Know how to signs of root rot'])
+  const drawn = steps.find((s) => s.document.parts.some((p) => p.type === 'hierarchy'))!
+  expect(letters(sample, drawn)).toHaveLength(ksas(sample).length) // and no task
+  expect(letters(setValue(sample, rot.id, 'text', ''), drawn)).toHaveLength(ksas(sample).length - 1)
 })
 
 it('says which part is empty when asked to write it', async () => {
