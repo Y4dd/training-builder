@@ -2,7 +2,7 @@
 .ksa > *, .ksa section > * { min-width: 0; }
 .ksa section, .ksa-here { display: grid; gap: var(--s2); }
 .ksa h2 { display: flex; align-items: center; gap: var(--s2); font-size: var(--write); }
-.ksa > p { margin-bottom: calc(-1 * var(--s4)); }
+.ksa > p:not(:last-child) { margin-bottom: calc(-1 * var(--s4)); }
 .ksa-count { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .ksa ul, .ksa-rows { list-style: none; padding: 0; }
 .ksa label > span { color: var(--muted); }
@@ -72,9 +72,11 @@
 .ksa-tools > button.ksa-uses:hover { background: var(--hover); color: var(--ink); }
 .ksa-uses[aria-expanded='true'] .icon { rotate: 180deg; }
 @container (max-width: 33.99rem) {
+  .ksa .ksa-rows > li[data-used] { background: var(--panel); }
   .ksa-rows > li:not([data-used]) .ksa-tools > :is(select, .danger) { display: none; }
 }
 @media (hover: none) {
+  .ksa .ksa-rows > li[data-used] { background: var(--panel); }
   .ksa-rows > li:not([data-used]) .ksa-tools > :is(select, .danger) { display: none; }
   .ksa-tools > select { min-height: 2.75rem; }
 }

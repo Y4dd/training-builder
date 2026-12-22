@@ -136,6 +136,7 @@ it('changes the type with the keyboard and stays on the menu', async () => {
   await user.tab()
   const menu = document.activeElement as HTMLSelectElement
   expect(menu.value).toBe('S')
+  expect(menu.closest('li')!.dataset.used).toBe('true') // narrow screens show the menu only then
   await user.selectOptions(menu, 'K')
   const moved = document.activeElement as HTMLSelectElement
   expect(moved.id).toBe(menu.id)

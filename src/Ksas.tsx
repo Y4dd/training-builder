@@ -300,6 +300,7 @@ export function KsaList({ project, update }: Props) {
                     data-used={used === k.id || undefined}
                     onFocus={(e) => !e.currentTarget.matches(':active') && setUsed(k.id)}
                     onClickCapture={() => setUsed(k.id)}
+                    onKeyDownCapture={() => setUsed(k.id)} // a press that ended off the line made no click
                   >
                     <div className="ksa-line">
                       <label className="ksa-text" data-type={type} data-text={text}>
