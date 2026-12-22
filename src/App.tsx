@@ -127,10 +127,10 @@ export function App() {
 
   const notices = (
     <>
-      {problem && <div role="alert" className="notice no-print"><p>{problem}</p></div>}
+      {problem && <div role="alert" className="notice no-print"><p><Icon d={ICONS.warn} />{problem}</p></div>}
       {fileProblem && (
         <div role="alert" className="notice no-print">
-          <p>{fileProblem}</p>
+          <p><Icon d={ICONS.warn} />{fileProblem}</p>
           <button
             className="button"
             onClick={() => {

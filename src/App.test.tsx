@@ -335,3 +335,12 @@ it('says when there is nothing to write an objective for', async () => {
   expect(main().getByText(/there is nothing to write here/)).toBeTruthy()
   expect(main().getByRole('link', { name: 'Next: finished page' })).toBeTruthy()
 })
+
+it('ties a writing tip to its field', async () => {
+  save(blankProject('sample'))
+  render(<App />)
+  await go(/^learners/i, /about the learners/i)
+  const field = main().getByLabelText('How well do they read?')
+  await userEvent.type(field, 'Well')
+  expect(field.getAttribute('aria-describedby')!.split(' ')).toContain(main().getByText('Say more than one word.').id)
+})
