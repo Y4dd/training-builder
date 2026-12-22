@@ -29,9 +29,9 @@
 .ksa-remove:hover { background: var(--hover); color: var(--danger); }
 
 .ksa-add { display: grid; gap: var(--s2); }
-.ksa-add fieldset { display: grid; grid-template-columns: repeat(3, 1fr); min-width: 0; margin: 0; padding: 3px; border: 0; border-radius: var(--radius); background: var(--panel); }
+.ksa-add fieldset { display: flex; min-width: 0; margin: 0; padding: 3px; border: 0; border-radius: var(--radius); background: var(--panel); }
 .ksa-add fieldset label {
-  position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 2rem; border-radius: 6px; color: var(--muted); cursor: pointer;
+  flex: 1; position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 2rem; padding-inline: 6px; white-space: nowrap; border-radius: 6px; color: var(--muted); cursor: pointer;
 }
 .ksa-add fieldset label:has(:checked) { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.14); }
 .ksa-add fieldset label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }

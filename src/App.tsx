@@ -349,7 +349,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
                   return (
                     <li key={p.href}>
                       <a href={p.href} aria-current={current(p)}>
-                        <Mark done={!!c && isComplete(c)}>{!p.section && <Icon d={ICONS.page} />}</Mark>
+                        <Mark done={!!c && isComplete(c) && !flagged.some((r) => settles(p.section!, r))}>{!p.section && <Icon d={ICONS.page} />}</Mark>
                         <span>{p.title}</span>
                         {c && p.href !== href && <Progress count={c} started={total.done > 0} />}
                       </a>

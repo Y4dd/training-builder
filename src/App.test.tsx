@@ -41,6 +41,8 @@ it('carries the outline into the KSAs and flags them when a step changes', async
   const step = main().getByDisplayValue('Measure the width of the current pot')
   await user.type(step, ' in cm')
   expect(screen.getAllByText('1 to review').length).toBeGreaterThan(0)
+  await go(/ksa derivation/i, /ksas for each/i)
+  expect(within(nav().getByRole('link', { name: /ksas for each/i })).queryByText('done')).toBeNull()
   expect(ksas(saved()).map((k) => k.values.text)).toEqual(ksas(sampleProject('sample')).map((k) => k.values.text))
 
   await go(/ksa derivation/i, /unique ksas/i)

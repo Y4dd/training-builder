@@ -186,7 +186,7 @@ A small letter on a tint, in the line list, the KSA rows, the type choice and th
 - **Body** (400, 0.875rem, 1.5): the whole interface. Field labels are the same size at 600.
 
 ### Named Rules
-**The Three Sizes Rule.** 14px for the interface, 16px for what the person writes, 20px for titles. Only the finished page and the start page have others.
+**The Three Sizes Rule.** 14px for the interface, 16px for what the person writes, 20px for titles. Only the finished page, the start page and the 12px letter of a KSA's type have others.
 
 **The Writer First Rule.** What the person types is at least 1rem. Labels, hints and menus around it are smaller.
 
@@ -257,7 +257,7 @@ The project's name in the top bar opens a menu with its name to edit, “Open a 
 Amber border and tint, 8px corners. It opens with "Needs review.", says what the source was and, unless that is already the title above it, what it is now. It ends in one secondary button that settles it.
 
 ### Entry Walker
-This is the signature pattern. The screen's title and the entry's title share a line, with a count such as “10 of 22 looked at” between them. The question panel holds the entry's name and the choices or fields. "Previous" and "Next" sit in a bar at its foot and never move. The map beside it is the drawing or the line list, and picking anything there opens its question. In the list, the current line has the blue wash, a small open circle marks a line still to do, and finished lines have no mark.
+This is the signature pattern. Beside a list, the screen's title and the entry's title share a line. Beside a drawing, the “Box 1 of 13” menu comes above the entry's title. A count such as “10 of 22 looked at” ends the screen's title line. The question panel holds the entry's name and the choices or fields. "Previous" and "Next" sit in a bar at its foot and never move. The map beside it is the drawing or the line list, and picking anything there opens its question. In the list, the current line has the blue wash, a small open circle marks a line still to do, and finished lines have no mark.
 
 ### Finished Page
 A white sheet on the canvas, set for reading. A bar above it holds what is blank or needs review, then the print button. Print drops the interface and the sheet's border, and always uses the light colors.

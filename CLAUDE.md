@@ -31,7 +31,7 @@ Follow this for every new screen and every visual change to an existing one, wit
 
 The rules that keep it clean:
 - Show each fact once on a screen. Mark what is left to do, not what is done.
-- Three text sizes: 14px interface, 16px what the person writes, 20px titles. Finished pages have their own.
+- Three text sizes: 14px interface, 16px what the person writes, 20px titles. Finished pages have their own, and the letter of a KSA's type is 12px.
 - Bold is for titles, tasks, field labels, buttons and the current item.
 - Titles start at the same place on every screen, and buttons don't move when the content changes.
 - A color always means one thing, and a letter, icon or word says it too.
@@ -63,7 +63,7 @@ The rules that keep it clean:
 - **Labels are the form's field names.** The directions the form keeps in brackets after them are hints, so the finished page reads cleanly.
 - **A carried field** shows text written elsewhere and is linked on the first edit beside it.
 - **A KSA exists once** and links to every line that needs it. Its text is stored without "know" or "know how to"; `ksaLabel` adds it. This squares the slides (names of 1–5 words) with the example's "A: Know how to …".
-- **The look is the category standard**, chosen by the user on 2026-12-21 over two bolder themes: light grey menu, white surfaces, Inter. Blue means the current place or the next action, green “done”, amber only “needs review”, grey “already known”. Knowledge, skill and ability have a color each (violet, pink, teal), always with the letter; the user asked for these on 2026-12-22. One primary button per screen, and it is the next piece of work. Colors are tokens in `src/styles.css`. The brief is `.impeccable/surfaces/src-app-tsx.md`.
+- **The look is the category standard**, chosen by the user on 2026-12-21 over two bolder themes: light grey menu, white surfaces, Inter. Blue means the current place or the next action, green “done”, amber only “needs review”, grey “already known”. Knowledge, skill and ability have a color each (violet, pink, teal), always with the letter. The user asked for slightly more color with a meaning on 2026-12-22; which hues was Claude's choice. One primary button per screen, and it is the next piece of work. Colors are tokens in `src/styles.css`. The brief is `.impeccable/surfaces/src-app-tsx.md`.
 - **A walker shows its place once**: the highlighted line. The "Line 2 of 22" menu is for narrow screens, and for drawings, which the keyboard can't reach.
 - **An existing KSA is reused by typing it.** The box suggests those of the chosen type, and adding one that exists links it.
 - **Progress is computed**, except “looked at” (`values['looked:…']`), stored when the user moves on from a line or box, because many need nothing. It is saved with `quiet`, so it never takes away an Undo offer.
