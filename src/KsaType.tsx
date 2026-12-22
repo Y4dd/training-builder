@@ -11,7 +11,7 @@ const written = (item: Item) => item.kind === 'ksa' && bareKsa(item.values.text 
 
 /** The name of a task or KSA on a working screen, with a tile in place of the "K:" that `nameOf` starts with. */
 export function TiledName({ item, children }: { item: Item; children?: ReactNode }) {
-  if (!written(item)) return <>{nameOf(item)}{children}</>
+  if (!written(item)) return <span>{nameOf(item)}{children}</span>
   return (
     <span className="has-type">
       <Type type={item.values.type} /> <span>{nameOf(item).slice('K: '.length)}{children}</span>
