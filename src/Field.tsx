@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Icon, ICONS } from './Icon'
 import { grouped, hintsFor, problemWith, type FieldDef, type Hint } from './pack'
 
 export function Source({ hint }: { hint: Hint }) {
@@ -7,7 +8,7 @@ export function Source({ hint }: { hint: Hint }) {
 
 /** Advice on an answer that is already written. */
 export function Tip({ id, children }: { id?: string; children: ReactNode }) {
-  return <p id={id} className="field-problem">{children}</p>
+  return <p id={id} className="field-problem"><Icon d={ICONS.info} />{children}</p>
 }
 
 /** Fields in order, with each run that shares a group under its heading. */

@@ -6,6 +6,8 @@ export const ICONS = {
   print: 'M4.5 6V2.5h7V6M4.5 11.5h-2V6h11v5.5h-2M4.5 9.5h7v4h-7z',
   down: 'M4 6l4 4 4-4',
   close: 'M4 4l8 8M12 4l-8 8',
+  info: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 7.5V11M8 5v.01',
+  warn: 'M8 2.5l6 11H2zM8 7v3M8 11.8v.01',
 }
 
 export function Icon({ d }: { d: string }) {

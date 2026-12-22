@@ -13,9 +13,9 @@
 .bar-brand { flex: none; width: 15rem; font-weight: 600; }
 .bar .quiet { color: var(--ink); font-weight: 400; }
 .bar .quiet:hover { background: var(--hover); }
-.bar-project { min-width: 0; margin-left: calc(-1 * var(--s2)); }
+.bar-project { min-width: 0; margin: 0 auto 0 calc(-1 * var(--s2)); }
 .bar-project > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar-saved { flex: none; margin-left: auto; color: var(--muted); }
+.bar-saved { flex: none; color: var(--muted); }
 .project-menu {
   position: fixed; inset: calc(var(--bar) - var(--s1)) auto auto 17rem; width: min(18rem, calc(100vw - 2rem)); margin: 0; padding: var(--s2);
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--ink); box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
@@ -26,8 +26,12 @@
 
 .notice {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4);
-  padding: var(--s2) var(--s4); background: var(--review-tint); border: 1px solid var(--review-line);
+  padding: var(--s2) var(--s4); background: var(--ink); color: var(--bg);
 }
+.notice p { display: flex; gap: var(--s2); }
+.notice .button { border-color: currentColor; color: inherit; }
+.notice .button:hover { background: none; text-decoration: underline; }
+.notice .button:focus-visible { outline-color: currentColor; }
 
 .workspace { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); align-items: start; }
 .side {
@@ -81,7 +85,8 @@
 .field-group label { font-weight: 500; }
 .field-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 .field-top .quiet { flex: none; margin-block: calc(-1 * var(--s1)); }
-.field-problem { color: var(--review); }
+.field-problem { display: flex; gap: 6px; }
+.field-problem .icon, .notice .icon { margin-top: 0.15em; }
 /* Every answer starts as one word, so wait until the writer has left the box. */
 .field:focus-within > .field-problem { display: none; }
 .form-progress { display: grid; justify-items: start; gap: var(--s2); padding-top: var(--s4); border-top: 1px solid var(--line); }
