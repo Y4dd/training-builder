@@ -59,6 +59,9 @@ html:has(.walk-go) { scroll-padding-bottom: 5.5rem; }
   padding: 6px var(--s3); padding-left: calc(var(--s3) + var(--depth) * 2rem);
   border: 0; border-radius: var(--radius); background: none; font-size: var(--write); line-height: 1.5rem; text-align: start; cursor: pointer;
 }
+/* These keep the numbers they have in the list they come from, such as 2.a. */
+.walk-sentences .walk-lines button { grid-template-columns: minmax(2.25rem, max-content) minmax(0, 1fr) auto; }
+.walk-sentences .walk-lines .number { white-space: nowrap; }
 .walk-lines button:hover { background: var(--hover); }
 .walk-lines button[aria-current] { background: var(--accent-tint); }
 .walk-lines button:focus-visible { outline-offset: -2px; }

@@ -132,3 +132,8 @@ html:has(.doc-bar) { scroll-padding-top: calc(var(--bar) + 5rem); }
   .doc-hierarchy .hierarchy-scroll { overflow: visible; }
   .doc-hierarchy svg { width: var(--print-width) !important; min-width: 0 !important; height: auto; margin: 0; break-inside: avoid; }
 }
+
+/* Where a path of questions ends. */
+.doc-outcome { margin-bottom: 1.25em; font-weight: 600; }
+.doc-page .hps { margin-bottom: 1.5em; }
+@media print { .doc-outcome { break-inside: avoid; } }

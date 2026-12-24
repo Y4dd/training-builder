@@ -35,7 +35,7 @@ export function Question({ field, fields, values, objective = {}, problem, onOpe
   if (field.type === 'note') {
     return (
       <p className="outcome">
-        <span>{field.label}</span>
+        <span>{field.label}{field.more && ` ${field.more}`}</span>
         {field.open && onOpen && <button type="button" className="quiet" onClick={onOpen}>{field.open}</button>}
       </p>
     )
@@ -69,8 +69,8 @@ export function Carried({ label, text, home, onOpen }: { label: string; text: st
     <>
       <p className="field-label">{label}</p>
       <p>
-        {text?.trim() || <span className="muted">Not written yet</span>}{' '}
-        {home && <a href={home.href} onClick={onOpen && ((e) => { e.preventDefault(); onOpen() })}>{text?.trim() ? 'Change' : 'Write'} it in {home.title}</a>}
+        {text?.trim() || <span className="muted">Not filled in yet</span>}{' '}
+        {home && <a href={home.href} onClick={onOpen && ((e) => { e.preventDefault(); onOpen() })}>{text?.trim() ? 'Change it in' : 'Go to'} {home.title}</a>}
       </p>
     </>
   )

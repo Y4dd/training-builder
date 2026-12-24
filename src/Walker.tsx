@@ -1,6 +1,5 @@
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Icon, ICONS } from './Icon'
-import type { Item } from './model'
 import './walker.css'
 
 /** What a section remembers while the app is open, so leaving it loses nothing. */
@@ -17,7 +16,7 @@ export type WalkProps = {
 }
 
 /** The entry being looked at: where it was left, or the first with something to do. One that has gone gives way to whatever now sits in its place. */
-export function useWalk(items: Item[], settled: (item: Item) => boolean, memory: Memory) {
+export function useWalk<T extends { id: string }>(items: T[], settled: (item: T) => boolean, memory: Memory) {
   const heading = useRef<HTMLHeadingElement>(null)
   const [place, setPlace] = useState(() => {
     const first = Math.max(0, items.findIndex((i) => !settled(i)))

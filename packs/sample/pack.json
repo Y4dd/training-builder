@@ -3,6 +3,457 @@
   "title": "Sample course",
   "steps": [
     {
+      "id": "performance-analysis",
+      "title": "Performance analysis",
+      "summary": "Check that training is the right answer before you build one.",
+      "sections": [
+        {
+          "id": "discrepancy",
+          "title": "What is going wrong",
+          "intro": "Compare what you want to see with what you see now.",
+          "type": "form",
+          "kind": "analysis",
+          "fields": [
+            {
+              "id": "should",
+              "label": "What do you want people to do?",
+              "type": "longtext"
+            },
+            {
+              "id": "doing",
+              "label": "Do they do it now?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "none",
+              "label": "There is no gap to close.",
+              "more": "You can skip the rest of this step.",
+              "type": "note",
+              "when": {
+                "doing": [
+                  "yes"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "instead",
+              "label": "What do they do now?",
+              "type": "longtext",
+              "when": {
+                "doing": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            }
+          ]
+        },
+        {
+          "id": "factors",
+          "title": "What gets in the way",
+          "intro": "Check six things that help or block people, one at a time.",
+          "type": "hps",
+          "skip": {
+            "kind": "analysis",
+            "field": "doing",
+            "is": "yes"
+          },
+          "hints": [
+            {
+              "text": "Talk to the people who do the work. They often know what is in the way.",
+              "source": "Sample pack"
+            }
+          ],
+          "noun": "Factor",
+          "factors": [
+            {
+              "id": "A",
+              "title": "Expectations",
+              "questions": [
+                "Is it written down what good work looks like?",
+                "Have people been told?",
+                "Do they think it can be reached?"
+              ]
+            },
+            {
+              "id": "B",
+              "title": "Support",
+              "questions": [
+                "Is it clear when to start?",
+                "Can they work without being called away?",
+                "Do they have the tools and the time?"
+              ]
+            },
+            {
+              "id": "C",
+              "title": "Results",
+              "questions": [
+                "Does something good follow when it is done well?",
+                "Does it follow soon enough to matter?"
+              ]
+            },
+            {
+              "id": "D",
+              "title": "Comments",
+              "questions": [
+                "Does someone tell them how it went?",
+                "Is what they hear clear enough to act on?"
+              ]
+            },
+            {
+              "id": "E",
+              "title": "Know-how",
+              "questions": [
+                "Have they learned how to do it?",
+                "Do they see why it matters?"
+              ]
+            },
+            {
+              "id": "F",
+              "title": "Fit",
+              "questions": [
+                "Is the work within what their body and mind can do?"
+              ]
+            }
+          ],
+          "spots": {
+            "input": "B",
+            "output": "A",
+            "consequences": "C",
+            "capacity": "F",
+            "skill": "E",
+            "feedback": "D"
+          },
+          "flow": {
+            "input": "Start",
+            "performer": "Person",
+            "output": "Work",
+            "consequences": "Results",
+            "feedback": "Comments"
+          },
+          "yes": "Yes",
+          "no": "No",
+          "cause": "Why this is a problem",
+          "solution": "What would fix it"
+        },
+        {
+          "id": "cant",
+          "title": "Can training fix it?",
+          "intro": "People who know how but don’t do it need something other than lessons.",
+          "type": "form",
+          "kind": "analysis",
+          "skip": {
+            "kind": "analysis",
+            "field": "doing",
+            "is": "yes"
+          },
+          "fields": [
+            {
+              "id": "hps",
+              "label": "What gets in the way",
+              "type": "carried",
+              "from": {
+                "kind": "analysis",
+                "field": "hps"
+              }
+            },
+            {
+              "id": "problem",
+              "label": "Could they do it if they really had to?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "cant",
+                  "label": "No, they don’t know how"
+                },
+                {
+                  "id": "dont",
+                  "label": "Yes, but they don’t"
+                }
+              ]
+            },
+            {
+              "id": "dontNote",
+              "label": "Training won’t fix this.",
+              "more": "What would fix it is on the finished page. Go on only if part of it has to be learned.",
+              "type": "note",
+              "when": {
+                "problem": [
+                  "dont"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "aid",
+              "label": "Would a checklist or a clear request be enough?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ],
+              "when": {
+                "problem": [
+                  "cant"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "aidYes",
+              "label": "Write the checklist or the request instead of a training.",
+              "more": "Go on if part of it still has to be learned.",
+              "type": "note",
+              "when": {
+                "problem": [
+                  "cant"
+                ],
+                "aid": [
+                  "yes"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "aidNo",
+              "label": "Training can help here.",
+              "type": "note",
+              "when": {
+                "problem": [
+                  "cant"
+                ],
+                "aid": [
+                  "no"
+                ]
+              },
+              "depth": 2
+            }
+          ]
+        }
+      ],
+      "document": {
+        "title": "Performance Analysis",
+        "parts": [
+          {
+            "type": "fields",
+            "section": "discrepancy"
+          },
+          {
+            "type": "hps",
+            "section": "factors"
+          },
+          {
+            "type": "fields",
+            "section": "cant",
+            "titled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "goal-analysis",
+      "title": "Goal analysis",
+      "summary": "Turn a vague goal into things you can watch someone do.",
+      "sections": [
+        {
+          "id": "goal",
+          "title": "Goal",
+          "intro": "A goal such as “care about quality” means different things to different people.",
+          "type": "form",
+          "kind": "goal",
+          "fields": [
+            {
+              "id": "expected",
+              "label": "What do you want people to do?",
+              "type": "carried",
+              "from": {
+                "kind": "analysis",
+                "field": "should"
+              }
+            },
+            {
+              "id": "fuzzies",
+              "label": "Is any of it too vague to watch someone do?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "notNeeded",
+              "label": "You can skip this step.",
+              "type": "note",
+              "when": {
+                "fuzzies": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "text",
+              "label": "Goal",
+              "type": "longtext",
+              "hints": [
+                {
+                  "text": "Say how things are once people get there.",
+                  "source": "Sample pack"
+                }
+              ],
+              "when": {
+                "fuzzies": [
+                  "yes"
+                ]
+              },
+              "depth": 1
+            }
+          ]
+        },
+        {
+          "id": "performances",
+          "title": "What it looks like",
+          "intro": "Picture someone who has reached the goal. What do you see them do?",
+          "type": "goalList",
+          "goal": "Goal",
+          "skip": {
+            "kind": "goal",
+            "field": "fuzzies",
+            "is": "no"
+          },
+          "hints": [
+            {
+              "text": "Ask a colleague which lines they would read in another way.",
+              "source": "Sample pack"
+            }
+          ],
+          "words": {
+            "line": "Action",
+            "vague": "Vague",
+            "help": "Mark a line “Vague” if two people could read it in different ways, then add what you would see under it.",
+            "first": "Add the first action, and press Enter for the next one.",
+            "add": "Add an action",
+            "under": "What would you see?",
+            "addUnder": "Add an action"
+          }
+        },
+        {
+          "id": "sentences",
+          "title": "Say it in full",
+          "intro": "Finish each line, and note who still has to learn it.",
+          "type": "sentences",
+          "noun": "Performance",
+          "empty": "There is no action to work from yet.",
+          "skip": {
+            "kind": "goal",
+            "field": "fuzzies",
+            "is": "no"
+          },
+          "fields": [
+            {
+              "id": "sentence",
+              "label": "The whole sentence",
+              "type": "longtext",
+              "hints": [
+                {
+                  "text": "Add when it happens, or how many times.",
+                  "source": "Sample pack"
+                }
+              ]
+            },
+            {
+              "id": "can",
+              "label": "Do they know how to do this?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "canYes",
+              "label": "If they know how and still don’t, look at what gets in the way.",
+              "type": "note",
+              "when": {
+                "can": [
+                  "yes"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "who",
+              "label": "Who will show them?",
+              "type": "text",
+              "when": {
+                "can": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "canNo",
+              "label": "Break this one down in the task analysis.",
+              "type": "note",
+              "when": {
+                "can": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            }
+          ]
+        }
+      ],
+      "document": {
+        "title": "Goal Analysis",
+        "parts": [
+          {
+            "type": "fields",
+            "section": "goal"
+          },
+          {
+            "type": "goalList",
+            "section": "performances"
+          },
+          {
+            "type": "sentences",
+            "section": "sentences"
+          }
+        ]
+      }
+    },
+    {
       "id": "task-analysis",
       "title": "Task analysis",
       "summary": "Describe one performance as tasks, steps and decisions.",

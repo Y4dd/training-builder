@@ -1,17 +1,19 @@
 import { Fragment, useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { acts, factorFields, factorGaps, factorName, goalLines, hasCause, isListed, noesIn, sayNoes, sentenceGaps } from './analysis'
+import { HpsMap } from './AnalysisSteps'
 import { enteringOf, members, nameOf } from './hierarchy'
 import { HierarchyDrawing } from './HierarchyDrawing'
 import { Icon, ICONS } from './Icon'
 import { LetteredName } from './KsaType'
 import { layout, printPage } from './layout'
-import { bareKsa, childrenOf, find, ksaLabel, ksas, ksasFor, projectName, outline, reviews, sheetOf, single, taughtIn, trainingOf, type Item, type Kind, type Project, type Review } from './model'
+import { bareKsa, CAUSE, childrenOf, find, ksaLabel, ksas, ksasFor, projectName, outline, reviews, sheetOf, single, taughtIn, trainingOf, type Item, type Kind, type Project, type Review } from './model'
 import { isDone } from './progress'
 import { gapsIn, objectiveOf, objectiveValues, targets, tasksNeeding, tasksWithin, type ObjectiveSection } from './objectives'
 import { grouped, settles, valueOf, type DocPart, type FieldDef, type Section, type StepDef } from './pack'
 import { asked, isAnswered, linesIn, ownKsas, sheetGaps, sheetTargets, sheetValues, startOf, undecidedKsas, writtenRows, type Values } from './worksheets'
 import './document.css'
 
-const EMPTY = 'Not written yet'
+const EMPTY = 'Not filled in yet'
 const targetId = (taskId: string) => `doc-${taskId}`
 
 /** What can be written somewhere: a part of a page, a KSA's own text, or where a KSA is trained. */
@@ -26,6 +28,16 @@ function objectivesOf(step: StepDef, id: string): ObjectiveSection | undefined {
 function sheetsOf(step: StepDef, part: DocPart): Extract<Section, { type: 'form' | 'worksheet' }> | undefined {
   const section = part.type === 'worksheet' && step.sections.find((s) => s.id === part.section)
   return section && (section.type === 'form' || section.type === 'worksheet') ? section : undefined
+}
+
+/** The part's section, when it is there and is of this type. */
+function sectionOf<T extends Section['type']>(step: StepDef, id: string, type: T) {
+  return step.sections.find((s): s is Extract<Section, { type: T }> => s.id === id && s.type === type)
+}
+
+/** What a form's part of the page shows: the questions its answers lead to, without what this step already says. */
+function shownFields(project: Project, { kind, fields }: Extract<Section, { type: 'form' }>): FieldDef[] {
+  return asked(fields, single(project, kind)?.values ?? {}).filter((f) => f.type !== 'carried' || f.from.kind !== kind)
 }
 
 /** Everything the page would show as not written yet, in reading order. */
@@ -46,9 +58,23 @@ export function blanksIn(project: Project, step: StepDef): Blank[] {
       }
       case 'fields': {
         const section = step.sections.find((s) => s.id === part.section)
-        return section?.type !== 'form' ? [] : section.fields
-          .filter((f) => noText(valueOf(project, section.kind, f)))
+        return section?.type !== 'form' ? [] : shownFields(project, section)
+          .filter((f) => f.type !== 'note' && noText(valueOf(project, section.kind, f)))
           .map((f) => ({ part: { type: 'field', kind: section.kind, field: f.id, label: f.label } }))
+      }
+      case 'hps': {
+        const section = sectionOf(step, part.section, 'hps')
+        const { values } = single(project, 'analysis')!
+        return section ? section.factors.flatMap((f) => factorGaps(section, f, values).map((field) => ({ part, id: f.id, field }))) : []
+      }
+      case 'goalList': {
+        if (!sectionOf(step, part.section, 'goalList')) return []
+        const all = goalLines(project)
+        return all.length ? all.filter((l) => !isListed(project, l)).map((l) => ({ part, id: l.item.id })) : [{ part }]
+      }
+      case 'sentences': {
+        const section = sectionOf(step, part.section, 'sentences')
+        return section ? acts(project).flatMap(({ item }) => sentenceGaps(section, item).map((field) => ({ part, id: item.id, field }))) : []
       }
       case 'objectives': {
         const section = objectivesOf(step, part.section)
@@ -159,7 +185,7 @@ export function StepDocument({ project, step, onEdit, onReview }: {
     <div className="doc-unwritten">
       <span className="no-print">{EMPTY}</span>
       <button className="quiet no-print" onClick={() => onEdit(part, ...at)}>
-        Write it<span className="visually-hidden">: {what}</span>
+        Fill it in<span className="visually-hidden">: {what}</span>
       </button>
     </div>
   )
@@ -323,7 +349,67 @@ export function StepDocument({ project, step, onEdit, onReview }: {
     if (part.type === 'fields') {
       const section = step.sections.find((s) => s.id === part.section)
       return section?.type === 'form' && (
-        <Runs fields={section.fields}>{(f) => show({ type: 'field', kind: section.kind, field: f.id, label: f.label })}</Runs>
+        <>
+          {part.titled && <h3 className="doc-heading">{section.title}</h3>}
+          <Runs fields={shownFields(project, section)}>
+            {(f) => (f.type === 'note' ? <p className="doc-outcome">{f.label}</p> : show({ type: 'field', kind: section.kind, field: f.id, label: f.label }))}
+          </Runs>
+        </>
+      )
+    }
+    if (part.type === 'hps') {
+      const section = sectionOf(step, part.section, 'hps')
+      if (!section) return null
+      const analysis = single(project, 'analysis')!
+      const { values } = analysis
+      const open = section.factors.find((f) => !noesIn(f, analysis) && factorGaps(section, f, values).length)
+      return (
+        <>
+          <h3 className="doc-heading">{section.title}</h3>
+          <HpsMap def={section} state={(f) => (noesIn(f, analysis) || !factorGaps(section, f, values).length ? sayNoes(section, noesIn(f, analysis)) : <span className="no-print">{EMPTY}</span>)} />
+          {open && unwritten(part, factorName(open), open.id, factorGaps(section, open, values)[0]!)}
+          {section.factors.filter((f) => noesIn(f, analysis)).map((f) => (
+            <section key={f.id} className="doc-objective">
+              <p className="doc-for">{factorName(f)}{pending.some((r) => r.link.field === CAUSE) && hasCause(section, f, values) && <NeedsReview />}</p>
+              {factorFields(section, f, values).map((q) => {
+                const value = values[q.id]
+                if (!value?.trim()) return row(q.label, unwritten(part, q.label, f.id, q.id), q.id)
+                return q.type === 'longtext' ? row(q.label, value.trim(), q.id) : value === 'no' && row(q.label, section.no, q.id)
+              })}
+            </section>
+          ))}
+        </>
+      )
+    }
+    if (part.type === 'goalList') {
+      const section = sectionOf(step, part.section, 'goalList')
+      if (!section) return null
+      const goal = single(project, 'goal')!
+      return (
+        <>
+          <h3 className="doc-heading">{section.title}{pending.some((r) => settles(section, r)) && <NeedsReview />}</h3>
+          {goalLines(project).length
+            ? <div className="doc-steps"><Lines project={project} ksas={false} flagged={new Set()} parent={goal.id} vague={section.words.vague} /></div>
+            : unwritten(part, section.title)}
+        </>
+      )
+    }
+    if (part.type === 'sentences') {
+      const section = sectionOf(step, part.section, 'sentences')
+      const all = section ? acts(project) : []
+      return section && all.length > 0 && (
+        <>
+          <h3 className="doc-heading">{section.title}</h3>
+          {all.map(({ item, path }) => (
+            <section key={item.id} className="doc-objective">
+              <p className="doc-for">{path}. {item.values.text?.trim() || EMPTY}{flagged.has(item.id) && <NeedsReview />}</p>
+              {asked(section.fields, item.values).filter((f) => f.type !== 'note').map((f) => {
+                const value = item.values[f.id]?.trim()
+                return row(f.label, (f.type === 'choice' ? f.options.find((o) => o.id === value)?.label : value) || unwritten(part, `${f.label}, ${item.values.text ?? ''}`, item.id, f.id), f.id)
+              })}
+            </section>
+          ))}
+        </>
       )
     }
     if (part.type === 'objectives') {
@@ -360,7 +446,8 @@ export function StepDocument({ project, step, onEdit, onReview }: {
     }
     const item = single(project, part.kind)
     const field = step.sections.flatMap((s) => (s.type === 'form' && s.kind === part.kind ? s.fields : [])).find((f) => f.id === part.field)
-    const value = (field ? valueOf(project, part.kind, field) : (item?.values[part.field] ?? '')).trim()
+    const text = (field ? valueOf(project, part.kind, field) : (item?.values[part.field] ?? '')).trim()
+    const value = field?.type === 'choice' ? field.options.find((o) => o.id === text)?.label : text
     return (
       <dl className="doc-field" data-field={part.field}>
         <dt>{part.label}</dt>
@@ -434,11 +521,13 @@ function NeedsReview() {
 /** Mirrors mark(): the type attribute, unlike a CSS rule, also survives being copied elsewhere. */
 const NUMBERING = ['1', 'a', 'i'] as const
 
-function Lines({ project, ksas, flagged, parent, depth = 0 }: {
+function Lines({ project, ksas, flagged, parent, vague, depth = 0 }: {
   project: Project
   ksas: boolean
   flagged: Set<string>
   parent?: string
+  /** What a goal's line that is too vague to see is called. */
+  vague?: string
   depth?: number
 }) {
   const lines = childrenOf(project, parent)
@@ -450,6 +539,7 @@ function Lines({ project, ksas, flagged, parent, depth = 0 }: {
         const text = (
           <>
             {item.kind === 'decision' && <><span className="doc-decision">Decision:</span> </>}
+            {item.kind === 'fuzzy' && <><span className="doc-decision">{vague}:</span> </>}
             {item.values.text?.trim() || <span className="doc-unwritten"><span className="no-print">{EMPTY}</span></span>}
             {flagged.has(item.id) && <NeedsReview />}
           </>
@@ -461,7 +551,7 @@ function Lines({ project, ksas, flagged, parent, depth = 0 }: {
                 {needs.map((k) => <li key={k.id}><LetteredName item={k} text={ksaLabel(k)} />{flagged.has(k.id) && <NeedsReview />}</li>)}
               </ul>
             )}
-            <Lines project={project} ksas={ksas} flagged={flagged} parent={item.id} depth={depth + 1} />
+            <Lines project={project} ksas={ksas} flagged={flagged} parent={item.id} vague={vague ?? ''} depth={depth + 1} />
           </>
         )
         if (parent) return <li key={item.id}><p>{text}</p>{under}</li>

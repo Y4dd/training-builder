@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import { hasCause, sayFactors } from './analysis'
+import { GoalList, Hps, Sentences } from './AnalysisSteps'
 import { Follows, Groups, Source } from './Field'
 import { Icon, ICONS } from './Icon'
 import { KsaDeriver, KsaList } from './Ksas'
 import { Prerequisites, Relationships } from './HierarchySteps'
-import { blankProject, childrenOf, describe, isAbout, ksas, link, markReviewed, projectName, parseProject, reviews, setValue, single, UNTITLED, type Item, type Project, type Review } from './model'
+import { blankProject, childrenOf, describe, HPS, isAbout, ksas, link, markReviewed, projectName, parseProject, reviews, setValue, single, UNTITLED, type Item, type Project, type Review } from './model'
 import { Objectives } from './ObjectiveSteps'
 import { OutlineEditor } from './OutlineEditor'
-import { hintsFor, settles, valueOf, type FieldDef, type Hint, type Pack, type Section, type StepDef } from './pack'
+import { hintsFor, needed, settles, valueOf, type FieldDef, type Hint, type Section, type StepDef } from './pack'
 import { packFor, packs } from './packs'
 import { isComplete, progressOf, type Count } from './progress'
 import { ReviewNote } from './ReviewNote'
 import { sampleProject } from './sample'
 import { StepDocument, type Written } from './StepDocument'
-import { exportFile } from './storage'
+import { exportFile, keepPlace, lastPlace } from './storage'
 import { useProject, type Update } from './useProject'
 import type { Memory } from './Walker'
 import { asked, isAnswered } from './worksheets'
@@ -23,8 +25,8 @@ import './app.css'
 type Page = { step: StepDef; section: Section | null; href: string; title: string }
 
 /** Each step's sections in order, then its finished page. */
-function pagesOf(pack: Pack): Page[] {
-  return pack.steps.flatMap((step) => [
+function pagesOf(steps: StepDef[]): Page[] {
+  return steps.flatMap((step) => [
     ...step.sections.map((section) => ({ step, section, href: `#/${step.id}/${section.id}`, title: section.title })),
     { step, section: null, href: `#/${step.id}`, title: `${step.document.title} page` },
   ])
@@ -57,7 +59,9 @@ function ownerOf(pages: Page[], part: Written): Page | undefined {
 function placeOf(pages: Page[], r: Review): { page: Page; id: string } | undefined {
   const page = pages.find((p) => p.section && settles(p.section, r))
   if (!page) return undefined
-  const type = page.section!.type
+  const section = page.section!
+  const { type } = section
+  if (section.type === 'hps') return { page, id: section.factors.find((f) => hasCause(section, f, r.item.values))?.id ?? '' }
   const about = r.item.links.find(isAbout)?.to // an objective, test or practice is shown at its task or KSA
   return { page, id: type === 'form' ? r.link.field : type === 'ksas' ? r.link.to : about ?? r.item.id }
 }
@@ -92,7 +96,7 @@ export function App() {
       open(next)
       setWaiting(null)
     })
-    location.hash = pagesOf(packFor(next.packId))[0]!.href
+    location.hash = pagesOf(packFor(next.packId).steps)[0]!.href
     focusTitle()
   }
   /** Undoes, then goes to what came back if it is on this page. */
@@ -282,11 +286,15 @@ function ReplaceDialog(props: { name: string; onCancel: () => void; onReplace: (
 
 function Workspace({ project, update }: { project: Project; update: Update }) {
   const pack = packFor(project.packId)
-  const pages = pagesOf(pack)
+  const all = pack.steps.map((s) => needed(project, s))
+  const pages = pagesOf(all)
   const hash = useSyncExternalStore(onHash, () => location.hash)
-  const at = Math.max(0, pages.findIndex((p) => p.href === hash))
+  const [left] = useState(lastPlace) // read once, or another tab would move this one
+  const at = Math.max(0, pages.findIndex((p) => p.href === (hash || left)))
   const { step, section, href, title } = pages[at]!
-  const [before, after] = [pages[at - 1], pages[at + 1]]
+  // A step that turned out not to be needed has nothing on its page worth stopping for.
+  const cut = section && step.sections.length < pack.steps.find((s) => s.id === step.id)!.sections.length
+  const [before, after] = [pages[at - 1], pages[cut && !pages[at + 1]?.section ? at + 2 : at + 1]]
 
   const memories = useRef<Record<string, Memory>>({})
   const [visit, setVisit] = useState(0)
@@ -301,6 +309,8 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
     setVisit((n) => n + 1) // the section may already be the open one
     location.hash = page.href
   }
+
+  useEffect(() => keepPlace(href), [href])
 
   useEffect(() => {
     document.title = `${title} · ${step.title}`
@@ -321,7 +331,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
   const flagged = reviews(project)
   /** Counts items, not links: one KSA can have several changed lines. */
   const reviewsIn = (s: StepDef) => new Set(flagged.filter((r) => s.sections.some((x) => settles(x, r))).map((r) => r.item.id)).size
-  const toReview = pack.steps.reduce((sum, s) => sum + reviewsIn(s), 0)
+  const toReview = all.reduce((sum, s) => sum + reviewsIn(s), 0)
   const count = section && progressOf(project, section)
   const finished = section && !flagged.some((r) => settles(section, r))
     && (section.type === 'ksaList' ? ksas(project).length > 0 : !count || isComplete(count))
@@ -335,7 +345,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
 
   const steps = (
     <ol className="steps">
-      {pack.steps.map((s, n) => {
+      {all.map((s, n) => {
         const mine = pages.filter((p) => p.step === s)
         const review = reviewsIn(s)
         const counts = s.sections.flatMap((x) => progressOf(project, x) ?? [])
@@ -373,9 +383,10 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
       })}
     </ol>
   )
-  const long = section && ['objectives', 'worksheet', 'ksaOutlines'].includes(section.type) // answers written at length
-  const walk = long || (section && ['ksas', 'relationships', 'prerequisites'].includes(section.type))
-  const guidance = section && <Hints key={href} hints={hintsFor(section)} beside={walk ? undefined : section.type === 'outline' ? '96rem' : '75rem'} />
+  const long = section && ['objectives', 'worksheet', 'ksaOutlines', 'sentences'].includes(section.type) // answers written at length
+  const walk = long || (section && ['ksas', 'relationships', 'prerequisites', 'hps'].includes(section.type))
+  const wide = section?.type === 'outline' || section?.type === 'goalList'
+  const guidance = section && <Hints key={href} hints={hintsFor(section)} beside={walk ? undefined : wide ? '96rem' : '75rem'} />
   const body = section && (
     <SectionBody
       key={`${href} ${visit}`}
@@ -399,7 +410,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
         </summary>
         <nav aria-label="All steps">{steps}</nav>
       </details>
-      <main className={walk ? `walk walk-${section.type}${long ? ' walk-wide' : ''}` : section ? `page page-${section.type}` : 'reading'}>
+      <main className={walk ? `walk walk-${section.type}${long ? ' walk-wide' : ''}` : section ? `page page-${wide ? 'outline' : section.type}` : 'reading'}>
         {section ? (
           <>
             <div className="page-head">
@@ -430,7 +441,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
         {!walk && (
           <div className="pager no-print">
             {before && <a href={before.href} className="button">Back: {before.title}</a>}
-            {after && <a href={after.href} className={finished ? 'primary' : 'button'}>Next: {after.section ? after.title : 'finished page'}</a>}
+            {after && <a href={after.href} className={`pager-next ${finished ? 'primary' : 'button'}`}>Next: {after.section ? after.title : 'finished page'}</a>}
           </div>
         )}
       </main>
@@ -478,7 +489,16 @@ function SectionBody({ section, project, update, pages, memory, guidance, after,
     const page = pages.find((p) => p.section?.type === 'objectives' && p.section.id === id)
     return page && { href: page.href, title: page.title, open: (to, field) => openAt(page, to, field) }
   }
+  const goalPage = pages.find((p) => p.section?.type === 'goalList')
   switch (section.type) {
+    case 'hps': {
+      const asks = pages.flatMap((p) => (p.section?.type === 'form' && p.section.kind === 'analysis' ? p.section.fields : []))
+      return <Hps {...walk} def={section} labels={Object.fromEntries(asks.map((f) => [f.id, f.label]))} />
+    }
+    case 'goalList':
+      return <GoalList section={section} project={project} update={update} home={pages.find((p) => p.section?.type === 'form' && p.section.kind === 'goal')} />
+    case 'sentences':
+      return <Sentences {...walk} section={section} source={goalPage} />
     case 'form': {
       const item = single(project, section.kind)
       return item && <FormSection section={section} item={item} project={project} update={update} pages={pages} />
@@ -520,12 +540,15 @@ function FormSection({ section, item, project, update, pages }: {
   const carried = section.fields.find((f) => f.type === 'carried')
   const objective = carried?.type === 'carried' ? single(project, carried.from.kind)?.values : undefined
   const pending = reviews(project).filter((r) => settles(section, r))
+  const factors = pages.find((p) => p.section?.type === 'hps')?.section
+  /** The answers about the factors are carried as counts. */
+  const say = (field: FieldDef, text: string) => (text && field.type === 'carried' && field.from.field === HPS && factors?.type === 'hps' ? sayFactors(factors, text) : text)
 
   const write = (field: FieldDef, value: string, undo?: string) =>
     update((p) =>
       // What is written here rests on what was carried in, as it reads now.
       section.fields.reduce((q, f) => {
-        const source = f.type === 'carried' && single(q, f.from.kind)
+        const source = f.type === 'carried' && valueOf(q, section.kind, f).trim() && single(q, f.from.kind)
         return source ? link(q, item.id, f.id, source.id, f.from.field) : q
       }, setValue(p, item.id, field.id, value)),
     undo ? { undo } : undefined)
@@ -542,18 +565,20 @@ function FormSection({ section, item, project, update, pages }: {
           )
         }
         const { from } = field
-        const home = ownerOf(pages, { type: 'field', kind: from.kind, field: from.field, label: field.label })
-        const review = pending.find((r) => r.link.field === field.id)
+        const home = from.field === HPS ? pages.find((p) => p.section === factors) : ownerOf(pages, { type: 'field', kind: from.kind, field: from.field, label: field.label })
+        const found = pending.find((r) => r.link.field === field.id)
+        const inside = (text: string) => say(field, text).replace(/“([^”]*)”/g, '‘$1’') // the note has quotation marks of its own
+        const review = found && (from.field === HPS ? { ...found, was: inside(found.was), now: found.now && inside(found.now) } : found)
         return (
           <div key={field.id} id={`field-${field.id}`} tabIndex={-1} className="field">
-            <Carried label={field.label} text={valueOf(project, section.kind, field)} home={home} />
+            <Carried label={field.label} text={say(field, valueOf(project, section.kind, field))} home={home} />
             {review && (
               <ReviewNote
                 review={review}
-                subject={field.label}
+                subject={field.label.endsWith('?') ? `“${field.label}”` : field.label}
                 about={section.title}
                 onDone={() => {
-                  update((p) => markReviewed(p, review))
+                  update((p) => markReviewed(p, found!))
                   focusTitle()
                 }}
               />

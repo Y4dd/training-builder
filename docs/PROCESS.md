@@ -1,6 +1,6 @@
 # How this project is run
 
-This describes how the work has actually gone, for someone who can't see the chats. It covers 21 December 2026 to the early hours of 24 December 2026. All dates are local time.
+This describes how the work has actually gone, for someone who can't see the chats. It covers 21 December 2026 to 24 December 2026. All dates are local time.
 
 Claude wrote it, from the session logs, the git history and the project files. "The owner" is the person the app is being built for. "Claude" is the main session, which does most of the work.
 
@@ -16,7 +16,7 @@ For what the app is and its rules, read [CLAUDE.md](../CLAUDE.md), [PRODUCT.md](
 1. The owner starts each phase and approves new screens, as a mockup, before they are built.
 2. Claude reads the instructor's material, makes a mockup, waits for a yes, builds, checks in a browser and reports.
 3. Helpers are used for separate pieces of work or a fresh opinion. There is no permanent team.
-4. Claude commits only when the owner says so. There is no remote, so nothing is pushed.
+4. Claude commits only when the owner says so. Since 24 December there is a private backup on GitHub, pushed on the same terms.
 
 The mockup step came late. Phases 1 to 3 were built without it.
 
@@ -29,13 +29,13 @@ The mockup step came late. Phases 1 to 3 were built without it.
 | Redesign | New look on every screen, progress, reviews | Committed 21 Dec, `752ee03` |
 | 3 | Performance objectives | Committed 22 Dec, `515bfb4` |
 | Design cleanup | Simpler screens, the mockup-first workflow, KSA colors | Committed 22 Dec, `542e387` to `0bc984c` |
-| 4 and 5 | Performance tests, practice and feedback, task analyses for KSAs trained alone | Built 23 Dec, **not committed** |
-| 6 | Performance analysis and goal analysis | Mockup only, **not approved** |
+| 4 and 5 | Performance tests, practice and feedback, task analyses for KSAs trained alone | Committed 24 Dec, `58d1c58` |
+| 6 | Performance analysis and goal analysis | Approved, built and committed 24 Dec |
 | 7 | Flowchart, Word export | Optional, not started |
 
-**Now:** nine steps work from start to finish, and all 141 tests pass. The last commit is `0bc984c`. Everything since then exists only as uncommitted changes on one computer: 28 changed files and five new ones, plus this document.
+**Now:** eleven steps work from start to finish, and all 155 tests pass. All of it is committed and backed up in a private GitHub repository. The backup leaves out what git ignores: the instructor's files, the private pack and the mockups.
 
-**Waiting for the owner:** a mockup of all the remaining steps, `.impeccable/mocks/remaining-steps.html` (not in git). It goes further than phase 6. It would take the app from 9 steps to 18 by adding performance analysis, goal analysis, modeling, instruction, rationale, delivery systems, student modules, a trainer guide and evaluations. The owner has approved neither the mockup nor the larger scope. `CLAUDE.md` still lists most of these steps under "Later".
+**Approved in part:** a mockup of all the remaining steps, `.impeccable/mocks/remaining-steps.html` (not in git), would take the app from 9 steps to 18. On 24 December the owner approved only performance analysis and goal analysis. Modeling, instruction, rationale, delivery systems, student modules, the trainer guide and evaluations are not approved, and `CLAUDE.md` lists most of them under "Later".
 
 **Not tested in any phase:** Safari, a real phone, a real screen reader.
 
@@ -159,16 +159,15 @@ These are not in `CLAUDE.md`, `DESIGN.md` or `PRODUCT.md`, or are only partly th
 
 **Claude's proposals, still unanswered**
 
-- The 18-step menu, grouped into Analyze, Design, Develop and Evaluate.
+- The 18-step menu, grouped into Analyze, Design, Develop and Evaluate. The app still has one plain list.
 - The layout of the student modules and trainer guide, for which there is no template.
 - Not copying a checklist that is based on a published book, and leaving room for the user's own questions.
 
 **Offers still open**
 
-- Commit the current work.
 - Download a test browser with Safari's engine.
 - Make the app reachable from a phone for testing.
-- Remove one course label from the first commit's history. The label is gone from the current files, and it only matters if the repo is ever published.
+- Remove one course label from the first commit's history. The label is gone from the current files, and it only matters if the repo is ever made public. It is in the private backup.
 
 ## Where the process failed, or the owner had to step in
 
@@ -192,7 +191,7 @@ These are not in `CLAUDE.md`, `DESIGN.md` or `PRODUCT.md`, or are only partly th
 - **Tests missed a crash.** During the redesign, a screen crashed in Edge while the tests passed. This is why browser use is part of every phase.
 - **Reviewers had no app to review.** Claude sent the first two reviewers to addresses where nothing was running. Both started their own copies.
 - **The automatic check can't tell "waiting" from "unfinished".** It has fired 37 times, and in 28 of those turns Claude did nothing but say it was waiting. The owner can stop it with `/goal clear`.
-- **Work has stayed uncommitted.** Claude keeps offering, and the owner hasn't answered. A disk failure now would lose tests, practice and every fix since 22 Dec.
+- **Work stayed uncommitted for two days.** Claude kept offering in a chat the owner wasn't reading. The owner answered on 24 December from another session, which had listed the open questions of every project in one place.
 
 ## What this document can't tell you
 

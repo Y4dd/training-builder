@@ -1,4 +1,4 @@
-// Which tasks and KSAs must be learned before which, and what entering students already have.
+// The order tasks and KSAs are learned in, and what entering students already have.
 import {
   childrenOf, describe, ENTERING, find, inHierarchy, ksas, link, NEEDS_FIRST, REQUIRED_BY, setValue, single, unlink,
   type Entering, type Item, type Project,

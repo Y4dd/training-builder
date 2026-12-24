@@ -4,6 +4,7 @@ import {
   addItem, childrenOf, moveItem, newItem, outline, pastedLines, removeItem, setKind, setValue,
   type Item, type Kind, type Move, type OutlineLine, type Project,
 } from './model'
+import type { GoalWords } from './pack'
 import type { Update } from './useProject'
 import './outline.css'
 
@@ -34,8 +35,14 @@ function focusText(id: string, start = Infinity, end = start) {
 /** Focuses the row, not its text, so a touch keyboard doesn't open over the outline and the Undo offer. */
 const focusRow = (id: string) => textBox(id)?.closest('li')?.focus()
 
-/** The outline of the training, or with `root` the one of a single KSA, which has only steps and decisions. */
-export function OutlineEditor({ project, update, root }: { project: Project; update: Update; root?: string }) {
+/**
+ * The outline of the training, or with `root` the one of a single KSA, which has only steps and decisions.
+ * With `words` too, the performances of a goal, some of them too vague to see.
+ */
+export function OutlineEditor({ project, update, root, words }: { project: Project; update: Update; root?: string; words?: GoalWords }) {
+  const [plain, marked]: Kind[] = words ? ['act', 'fuzzy'] : ['step', 'decision']
+  const names = words ? { act: words.line, fuzzy: words.vague } as typeof NAMES : NAMES
+  const kindUnder = (parent: string | undefined): Kind => (parent ? plain! : 'task')
   const lines = outline(project, root)
   const addTask = useRef<HTMLButtonElement>(null)
   const [said, setSaid] = useState('')
@@ -55,7 +62,7 @@ export function OutlineEditor({ project, update, root }: { project: Project; upd
   }
 
   const add = (parent?: string, after?: string) => {
-    const item = newItem(parent ? 'step' : 'task', {}, parent)
+    const item = newItem(kindUnder(parent), {}, parent)
     change((p) => addItem(p, item, after), () => focusText(item.id))
   }
 
@@ -73,12 +80,12 @@ export function OutlineEditor({ project, update, root }: { project: Project; upd
     e.preventDefault()
     const { value, selectionStart, selectionEnd } = e.currentTarget
     const above = value !== '' && selectionEnd === 0 // so the line keeps its text, and the KSAs linked to it
-    const top = above ? newItem(item.parent ? 'step' : 'task', { text: first.text }, item.parent) : item
+    const top = above ? newItem(kindUnder(item.parent), { text: first.text }, item.parent) : item
     const added: Item[] = []
     const latest = [top.id] // the last line at each depth, which the next one goes after or inside
     for (const { depth, text } of rest) {
       const parent = depth ? latest[depth - 1] : item.parent
-      added.push(newItem(parent ? 'step' : 'task', { text }, parent))
+      added.push(newItem(kindUnder(parent), { text }, parent))
       latest.splice(depth, Infinity, added.at(-1)!.id)
     }
     const label = `Pasted ${added.length + 1} lines`
@@ -141,14 +148,14 @@ export function OutlineEditor({ project, update, root }: { project: Project; upd
   const placeholder = ({ item }: OutlineLine) => {
     if (item.kind === 'decision') return 'A question to answer'
     if (lines.some((l) => l.item.id === item.parent && l.item.kind === 'decision')) return 'If yes, …'
-    return NAMES[item.kind]
+    return words ? words.line : NAMES[item.kind]
   }
 
   return (
     <div className="outline-editor">
       {lines.length === 0 ? (
-        <p>{root ? 'Add the first step, press Enter for the next one, then nest sub-steps and decisions under it.' : 'Add the first task, press Enter for the next one, then nest steps and decisions under each.'}</p>
-      ) : (
+        <p>{words ? words.first : root ? 'Add the first step, press Enter for the next one, then nest sub-steps and decisions under it.' : 'Add the first task, press Enter for the next one, then nest steps and decisions under each.'}</p>
+      ) : words ? <p className="muted"><span className="outline-help"><kbd>Enter</kbd> adds a line. </span>{words.help}</p> : (
         <p className="outline-help muted">
           <kbd>Enter</kbd> adds a line. <kbd>Alt</kbd> (Option on a Mac) with the arrow keys moves, nests or un-nests it.{' '}
           <kbd>Backspace</kbd> removes an empty one. A pasted list becomes one line each.
@@ -163,7 +170,7 @@ export function OutlineEditor({ project, update, root }: { project: Project; upd
             <li
               key={item.id}
               tabIndex={-1}
-              data-kind={item.kind}
+              data-kind={words && !depth ? 'task' : item.kind}
               onFocus={() => setFocused(item.id)}
               onPointerEnter={() => setHovered(item.id)}
               onPointerLeave={() => setHovered('')}
@@ -174,7 +181,7 @@ export function OutlineEditor({ project, update, root }: { project: Project; upd
                 <textarea
                   id={`outline-${item.id}`}
                   rows={1}
-                  aria-label={`${NAMES[item.kind]} ${path}`}
+                  aria-label={`${names[item.kind]} ${path}`}
                   placeholder={placeholder(line)}
                   value={text}
                   onKeyDown={(e) => onKeyDown(e, item, at)}
@@ -190,10 +197,10 @@ export function OutlineEditor({ project, update, root }: { project: Project; upd
               </div>
               <div
                 className="outline-tools"
-                data-hover-only={(focused !== item.id && item.kind !== 'decision') || undefined}
+                data-hover-only={(focused !== item.id && item.kind !== marked) || undefined}
                 {...(active && { role: 'toolbar', 'aria-label': `Change ${path}`, onKeyDown: alongToolbar })}
               >
-                {(active || item.kind === 'decision') && item.kind !== 'task' && (
+                {(active || item.kind === marked) && item.kind !== 'task' && (
                   <select
                     className="outline-kind"
                     aria-label={`Type of line ${path}`}
@@ -203,8 +210,8 @@ export function OutlineEditor({ project, update, root }: { project: Project; upd
                       update((p) => setKind(p, item.id, kind))
                     }}
                   >
-                    <option value="step">Step</option>
-                    <option value="decision">Decision</option>
+                    <option value={plain}>{names[plain!]}</option>
+                    <option value={marked}>{names[marked!]}</option>
                   </select>
                 )}
                 {active && (
@@ -220,7 +227,7 @@ export function OutlineEditor({ project, update, root }: { project: Project; upd
                       />
                     ))}
                     <Action
-                      label={`Add a step inside ${path}`}
+                      label={`Add a ${words ? 'line' : 'step'} inside ${path}`}
                       icon={ADD_INSIDE}
                       first={item.kind === 'task' && !MOVES.some((m) => canMove(item.id, m.move))}
                       onClick={() => add(item.id)}
@@ -229,11 +236,11 @@ export function OutlineEditor({ project, update, root }: { project: Project; upd
                   </div>
                 )}
               </div>
-              {item.kind === 'decision' && !childrenOf(project, item.id).length && (
+              {item.kind === marked && !childrenOf(project, item.id).length && (
                 <p className="outline-prompt muted">
-                  Add one line per option, such as “If yes, …”
-                  <button type="button" className="quiet" aria-label={`Add an option to ${path}`} onClick={() => add(item.id)}>
-                    Add an option
+                  {words ? words.under : 'Add one line per option, such as “If yes, …”'}
+                  <button type="button" className="quiet" aria-label={`${words ? words.addUnder : 'Add an option'} to ${path}`} onClick={() => add(item.id)}>
+                    {words ? words.addUnder : 'Add an option'}
                   </button>
                 </p>
               )}
@@ -242,7 +249,7 @@ export function OutlineEditor({ project, update, root }: { project: Project; upd
         })}
       </ul>
       <p className="visually-hidden" role="status">{said}</p>
-      <button type="button" ref={addTask} className={lines.length || root ? 'button' : 'primary'} onClick={() => add(root)}>{root ? 'Add a step' : 'Add a task'}</button>
+      <button type="button" ref={addTask} className={lines.length || (root && !words) ? 'button' : 'primary'} onClick={() => add(root)}>{words ? words.add : root ? 'Add a step' : 'Add a task'}</button>
     </div>
   )
 }

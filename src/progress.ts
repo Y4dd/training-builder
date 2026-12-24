@@ -1,5 +1,6 @@
 // How far along each section is, worked out from what is written. Only "looked at" is stored, because
 // many lines and boxes need nothing added and would otherwise never count as done.
+import { acts, factorGaps, goalLines, isListed, sentenceGaps } from './analysis'
 import { enteringOf, members } from './hierarchy'
 import { childrenOf, ksas, ksasFor, NEEDS_FIRST, outline, setValue, single, type Item, type Project } from './model'
 import { gapsIn, targets } from './objectives'
@@ -55,6 +56,14 @@ export function progressOf(p: Project, section: Section): Count | null {
       const all = ownKsas(p)
       return { done: all.filter((k) => isOutlined(p, k)).length, total: all.length + undecidedKsas(p).length || unstarted(p, 'ksa') }
     }
+    case 'hps': {
+      const { values } = single(p, 'analysis')!
+      return count(section.factors, (f) => !factorGaps(section, f, values).length)
+    }
+    case 'goalList':
+      return count(goalLines(p), (l) => isListed(p, l))
+    case 'sentences':
+      return count(acts(p), (l) => !sentenceGaps(section, l.item).length)
     case 'ksaList':
       return null
   }

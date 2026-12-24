@@ -1,0 +1,47 @@
+/* Six factors around the path from input to consequences. The lines are drawn to the same box as the factors. */
+.hps { --spot-w: 29%; position: relative; width: 100%; max-width: 62rem; height: 27rem; }
+.hps > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--field-line); stroke-width: 1.5; }
+.hps path { vector-effect: non-scaling-stroke; }
+.hps ol { padding: 0; list-style: none; }
+.hps li { position: absolute; width: var(--spot-w); }
+.hps li:is([data-spot='input'], [data-spot='output'], [data-spot='consequences']) { top: 0.5rem; }
+.hps li:is([data-spot='capacity'], [data-spot='skill'], [data-spot='feedback']) { top: 19.75rem; }
+.hps li:is([data-spot='input'], [data-spot='capacity']) { left: 2%; }
+.hps li:is([data-spot='output'], [data-spot='skill']) { left: 35.5%; }
+.hps li:is([data-spot='consequences'], [data-spot='feedback']) { left: 69%; }
+.hps-box {
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--s2); width: 100%; min-height: 5.75rem; padding: var(--s3);
+  border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--bg); color: var(--ink); font-size: var(--ui); font-weight: 400; text-align: start;
+}
+button.hps-box { cursor: pointer; }
+button.hps-box:hover { background: var(--hover); }
+.hps-box b { font-weight: 600; }
+.hps-box[aria-current] { border-color: var(--accent); background: var(--accent-tint); font-weight: 600; }
+.hps-state { display: flex; align-items: center; min-height: 1.25rem; color: var(--muted); font-weight: 400; }
+.hps-state > .icon { color: var(--review); }
+.hps-state > .todo { margin: 0; }
+.hps-word { position: absolute; top: 11.25rem; translate: -50% -50%; padding: 2px var(--s2); background: var(--hps-ground, var(--bg)); font-size: var(--ui); font-weight: 600; white-space: nowrap; }
+.hps-word[data-flow='input'] { left: 16.5%; }
+.hps-word[data-flow='performer'] { left: 34%; padding: var(--s2) 14px; border: 1px solid var(--field-line); border-radius: 99px; background: var(--bg); }
+.hps-word[data-flow='output'] { left: 50%; }
+.hps-word:is([data-flow='consequences'], [data-flow='feedback']) { left: 83.5%; }
+.hps-word[data-flow='feedback'] { top: 15.625rem; }
+
+.walk-side:has(> .hps) { --hps-ground: var(--canvas); padding: var(--s4) 2rem; overflow: auto; }
+.walk-side > .hps { flex: none; }
+/* Every factor is a button in the diagram, so the menu would say it twice. */
+.walk:has(.hps) .walk-where { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.walk:has(.hps) .walk-where select { display: none; }
+
+@media screen and (max-width: 52rem) {
+  .walk-side:has(> .hps) { padding: var(--s4); }
+  .hps { height: auto; }
+  .hps > svg, .hps-word { display: none; }
+  .hps ol { display: grid; gap: var(--s2); }
+  .hps li { position: static; width: auto; }
+  .hps-box { flex-direction: row; min-height: 2.75rem; }
+  .hps-state { flex: none; }
+}
+@media print {
+  .hps { break-inside: avoid; }
+}

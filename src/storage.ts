@@ -2,6 +2,7 @@ import { projectName, parseProject, type Project } from './model'
 
 export const KEY = 'training-builder:project'
 export const BROKEN_KEY = `${KEY}:broken`
+const PLACE_KEY = 'training-builder:place'
 
 /** The saved project. Damaged data is set aside, not overwritten, and `problem` says so. */
 export function load(): { project: Project | null; problem?: string } {
@@ -26,6 +27,23 @@ export function save(project: Project): string | null {
     return null
   } catch {
     return 'Your latest changes are not saved in this browser. Export the project to keep them.'
+  }
+}
+
+/** The page last open in this browser. Losing it only means starting at the first page, so failures are ignored. */
+export function lastPlace(): string {
+  try {
+    return localStorage.getItem(PLACE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function keepPlace(href: string) {
+  try {
+    localStorage.setItem(PLACE_KEY, href)
+  } catch {
+    // Nothing to do.
   }
 }
 

@@ -243,7 +243,7 @@ The link to the next section is primary only when the current section is finishe
 - **Style:** surface fill, control-line border, 8px corners, text at 1rem. The label sits above, with hints between label and field.
 - **Focus:** the border and outline turn blue.
 - **Text areas:** grow with what is typed.
-- **Outline lines:** no border at rest, so the outline reads as text. A hairline shows on hover, and the line in use gets a grey background. “Decision” stays in sight on every decision line, as plain ink text with no fill.
+- **Outline lines:** no border at rest, so the outline reads as text. A hairline shows on hover, and the line in use gets a grey background. “Decision” stays in sight on every decision line, as plain ink text with no fill, and so does the mark on a vague line in a goal's performances.
 - **KSA lines:** like outline lines, with “Know” or “Know how to” in muted text inside the line, and long text wrapping under it. The type and “Remove” show only on the line in use: in reserved space on wide screens, below the line on narrow or touch screens. At the right, “2 lines” opens what needs the KSA, and a small open circle marks one with no text.
 - **Tips:** ink text under the field with a small info icon. A tip hides while its field is being typed in.
 
@@ -269,6 +269,9 @@ Amber border and tint, 8px corners. It opens with "Needs review.", says what the
 
 ### Entry Walker
 This is the signature pattern. Beside a list, the screen's title and the entry's title share a line. Beside a drawing, the “Box 1 of 13” menu comes above the entry's title. A count such as “10 of 22 looked at” ends the screen's title line. The question panel holds the entry's name and the choices or fields. A KSA's name starts with its letter, and a long one wraps under itself. "Previous" and "Next" sit in a bar at its foot and never move. Where answers are written at length, pressing one puts the keyboard at the top of the new entry. The map beside it is the drawing or the line list, and picking anything there opens its question. In the list, the current line has the blue wash, a small open circle marks a line still to do, and finished lines have no mark.
+
+### Factor Diagram
+Six boxes around the path from input to consequences, with the arrows in the control line. It is a map like the drawing, with the questions docked at its right, but its boxes are buttons with one Tab stop, and the arrow keys move to the box drawn in that direction, so it has no menu above the title. The current box has a blue border and wash. Each box ends with what its answers come to: an open circle until they are done, the flag when they need review, and otherwise “No problem” or how many are “No”. Below 52rem the arrows go and the boxes become a list under the questions. The finished page shows the same diagram without buttons.
 
 ### Finished Page
 A white sheet on the canvas, set for reading. A bar above it holds what is blank or needs review, then the print button. Print drops the interface and the sheet's border, and always uses the light colors. The letter of a KSA's type keeps its color in print.

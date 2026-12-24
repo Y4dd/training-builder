@@ -2,7 +2,8 @@
 import { markLooked } from './progress'
 import { decide, members, setNeedsFirst } from './hierarchy'
 import { setTraining, setWithin, writeObjective } from './objectives'
-import { addItem, addKsa, blankProject, find, link, newItem, OUTLINED, outline, setValue, single, type Entering, type KsaType, type Project } from './model'
+import { acts, writeAct } from './analysis'
+import { addItem, addKsa, blankProject, find, HPS, CAUSE, link, LISTED, newItem, OUTLINED, outline, setValue, single, type Entering, type KsaType, type Project } from './model'
 import { trainIn, writeSheet } from './worksheets'
 
 type Line = [text: string, options?: { decision?: boolean; ksas?: [KsaType, string][]; lines?: Line[] }]
@@ -242,6 +243,33 @@ const PRACTICES: Record<string, Answered> = {
   },
 }
 
+const ANALYSIS: Record<string, string> = {
+  should: 'Members keep their houseplants healthy at home.',
+  doing: 'no',
+  instead: 'They leave a plant in its old pot until it wilts, then buy a new one.',
+  'hps:A:1': 'yes', 'hps:A:2': 'yes', 'hps:A:3': 'yes',
+  'hps:B:1': 'yes', 'hps:B:2': 'yes', 'hps:B:3': 'yes', 'hps:B:4': 'yes',
+  'hps:C:1': 'yes', 'hps:C:2': 'yes', 'hps:C:3': 'yes',
+  'hps:D:1': 'no', 'hps:D:2': 'yes',
+  'cause:D': 'Nobody looks at the plants again after the evening.',
+  'solution:D': 'Invite members to bring their plant back after a month.',
+  'hps:E:1': 'no', 'hps:E:2': 'yes',
+  'cause:E': 'Most have never repotted a plant, so they don’t know when or how.',
+  'solution:E': 'Teach them to repot a houseplant.',
+  'hps:F:1': 'yes',
+  problem: 'cant', aid: 'no',
+}
+
+/** Each action, its sentence, and who will show it, unless members know it already. */
+type Act = [text: string, sentence: string, who?: string]
+const ACTS: (Act | [vague: string, under: Act[]])[] = [
+  ['Repots the plant', 'Repots the plant when roots show at the drainage hole.', 'The library’s plant volunteers'],
+  ['Takes good care of the soil', [
+    ['Waters the plant', 'Waters when the top 2 cm of soil is dry.'],
+    ['Empties the saucer', 'Empties the saucer within an hour of watering.', 'A card that goes home with the plant'],
+  ]],
+]
+
 export function sampleProject(packId: string): Project {
   let p: Project = { ...blankProject(packId), name: 'Sample: repot a houseplant' }
   const performance = single(p, 'performance')!.id
@@ -282,6 +310,25 @@ export function sampleProject(packId: string): Project {
     p = setTraining(p, named(ksa), within ? 'within' : 'own')
     if (within) p = setWithin(p, named(ksa), named(within), true)
   }
+  const analysis = single(p, 'analysis')!.id
+  for (const [field, answer] of Object.entries(ANALYSIS)) p = setValue(p, analysis, field, answer)
+  for (const part of ['should', 'instead']) p = link(p, analysis, CAUSE, analysis, part)
+  p = link(p, analysis, HPS, analysis, HPS)
+  const goal = single(p, 'goal')!.id
+  p = setValue(setValue(p, goal, 'fuzzies', 'yes'), goal, 'text', 'Members care well for their houseplants.')
+  p = link(link(p, goal, 'expected', analysis, 'should'), goal, LISTED, goal)
+  const list = ([text, more]: (typeof ACTS)[number], parent: string) => {
+    const line = newItem(typeof more === 'string' ? 'act' : 'fuzzy', { text }, parent)
+    p = addItem(p, line)
+    if (typeof more !== 'string') for (const under of more) list(under, line.id)
+  }
+  for (const act of ACTS) list(act, goal)
+  const said = ACTS.flatMap((a) => (typeof a[1] === 'string' ? [a as Act] : a[1]))
+  acts(p).forEach(({ item }, n) => {
+    const [, sentence, who] = said[n]!
+    p = writeAct(writeAct(p, item, 'sentence', sentence), item, 'can', who ? 'no' : 'yes')
+    if (who) p = writeAct(p, item, 'who', who)
+  })
   const store = (answer: string | string[][]) => (typeof answer === 'string' ? answer : JSON.stringify(answer))
   const courseTest = single(p, 'courseTest')!.id
   for (const [field, answer] of Object.entries(COURSE_TEST)) p = setValue(p, courseTest, field, store(answer))

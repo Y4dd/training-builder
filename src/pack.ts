@@ -1,5 +1,5 @@
 // A pack is one course's steps, as data. Wording belongs here, never in components.
-import { ENTERING, NEEDS_FIRST, OBJECTIVE, OUTLINED, REQUIRED_BY, single, WITHIN, type Kind, type Project, type Review } from './model'
+import { CAUSE, ENTERING, HPS, LISTED, NEEDS_FIRST, OBJECTIVE, OUTLINED, factorCounts, REQUIRED_BY, SENTENCE, single, WITHIN, type Kind, type Project, type Review } from './model'
 
 /** Guidance shown beside a field or section. `source` says where the course materials state it. */
 export type Hint = { text: string; source: string }
@@ -24,7 +24,8 @@ export type FieldDef = FieldBase &
     | { type: 'choice'; options: { id: string; label: string }[]; stack?: boolean }
     // Rows of one or two columns. `order` lets them be moved, and `atLeast` says how many are needed, `{n}`: the most lines in one row of the list `of`.
     | { type: 'list'; columns: string[]; add: string; order?: boolean; atLeast?: { of: string; say: string } }
-    | { type: 'note'; open?: string } // where a path ends. `open` is the text of a link to the objective
+    // Where a path ends. `open` is the text of a link to the objective, and `more` what only the form says.
+    | { type: 'note'; open?: string; more?: string }
     | { type: 'needed' } // the tasks that need this KSA, worked out
     | { type: 'tasks' } // which tasks a KSA is trained within
     | { type: 'carried'; from: { kind: Kind; field: string } } // written in an earlier step, only shown here
@@ -33,7 +34,8 @@ export type FieldDef = FieldBase &
 /** Checks the course states outright. A section has a check when it gives the wording for it. */
 export type Rules = { answered?: string; notOneWord?: string }
 
-type SectionBase = { id: string; title: string; intro?: string; hints?: Hint[] }
+/** A section with `skip` isn't needed once that field of the project's one item of this kind is answered that way. */
+type SectionBase = { id: string; title: string; intro?: string; hints?: Hint[]; skip?: { kind: Kind; field: string; is: string } }
 export type Section = SectionBase &
   (
     | { type: 'form'; kind: Kind; fields: FieldDef[]; rules?: Rules } // fields of the project's one item of this kind
@@ -52,7 +54,24 @@ export type Section = SectionBase &
       }
     // A task analysis for each KSA that is trained by itself.
     | { type: 'ksaOutlines'; objectives: string; objective: string; label: string; help: string; empty: string; undecided?: string }
+    // What affects performance, as a diagram of six factors with questions to answer about each.
+    | HpsDef
+    // The performances that show a goal is met, with the vague ones broken down.
+    | { type: 'goalList'; goal: string; words: GoalWords }
+    // The same performances one at a time: a full sentence for each, and what happens next with it.
+    | { type: 'sentences'; noun: string; fields: FieldDef[]; empty: string }
   )
+
+export type Factor = { id: string; title: string; questions: string[] }
+/** The factors stand in the diagram as its corners are named, and `flow` holds the words between them. */
+export type HpsDef = {
+  type: 'hps'; noun: string; factors: Factor[]
+  spots: { input: string; output: string; consequences: string; capacity: string; skill: string; feedback: string }
+  flow: { input: string; performer: string; output: string; consequences: string; feedback: string }
+  yes: string; no: string; cause: string; solution: string
+}
+/** What a line of the goal's list is called, and one that is too vague to see. */
+export type GoalWords = { line: string; vague: string; help: string; first: string; add: string; under: string; addUnder: string }
 
 /** Whether a KSA is trained by itself. `split` asks which part goes where, and `before` lists the other tasks that need it. */
 export type TrainingDef = {
@@ -68,12 +87,15 @@ export type LineLabels = { above: string; below: string; partly: string }
 export type DocPart =
   | { type: 'heading'; text: string }
   | { type: 'field'; kind: Kind; field: string; label: string }
-  | { type: 'fields'; section: string } // every field of one of this step's form sections
+  | { type: 'fields'; section: string; titled?: boolean } // every field of one of this step's form sections, under its title or not
   | { type: 'outline'; ksas: boolean }
   | { type: 'objectives'; section: string } // every objective of one of this step's sections
   | { type: 'worksheet'; section: string; noun: string; lead: Lead[]; units?: { own: string; within: string } } // every test or practice of a section, or the form that is one
   | { type: 'ksaOutlines'; section: string; noun: string }
   | { type: 'hierarchy'; line?: LineLabels } // the drawing, with or without the prerequisite line
+  | { type: 'hps'; section: string }
+  | { type: 'goalList'; section: string }
+  | { type: 'sentences'; section: string }
 
 /** What each test or practice starts with: the first of these fields that is written. */
 export type Lead = { label: string; fields: string[] }
@@ -114,8 +136,15 @@ export function problemWith(field: FieldDef, value: string): string | undefined 
 
 /** What a form field shows, which for a carried one is written elsewhere. */
 export function valueOf(p: Project, kind: Kind, field: FieldDef): string {
+  const found = field.type === 'carried' && field.from.field === HPS && single(p, field.from.kind)
+  if (found) return factorCounts(found)
   const [from, id] = field.type === 'carried' ? [field.from.kind, field.from.field] : [kind, field.id]
   return single(p, from)?.values[id] ?? ''
+}
+
+/** The step with the sections this project needs. What was written in the others is kept, unseen. */
+export function needed(p: Project, step: StepDef): StepDef {
+  return { ...step, sections: step.sections.filter(({ skip }) => !skip || single(p, skip.kind)?.values[skip.field] !== skip.is) }
 }
 
 /** Whether a section is the place to settle this review. */
@@ -136,6 +165,12 @@ export function settles(section: Section, { item, link }: Review): boolean {
       return item.kind === section.kind && item.values.of === section.of
     case 'ksaOutlines':
       return link.field === OUTLINED
+    case 'hps':
+      return link.field === CAUSE
+    case 'goalList':
+      return link.field === LISTED
+    case 'sentences':
+      return link.field === SENTENCE
     case 'objectives':
       return item.kind === 'objective' && item.values.of === section.of && (link.field === OBJECTIVE || link.field === WITHIN)
   }

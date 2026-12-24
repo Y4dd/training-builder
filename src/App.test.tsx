@@ -54,10 +54,10 @@ it('starts a training, saves it, and finds it again', async () => {
   const user = userEvent.setup()
   const { unmount } = render(<App />)
   await user.click(screen.getByRole('button', { name: 'Start a training' }))
-  await user.type(await screen.findByLabelText('What they will learn to do'), 'Tie a knot')
+  await user.type(await screen.findByLabelText('What do you want people to do?'), 'Tie a knot')
   unmount()
   render(<App />)
-  expect(screen.getByLabelText('What they will learn to do')).toHaveProperty('value', 'Tie a knot')
+  expect(screen.getByLabelText('What do you want people to do?')).toHaveProperty('value', 'Tie a knot')
 })
 
 it('refuses a file that is not a project and keeps the open one', async () => {
@@ -107,7 +107,7 @@ it('opens the section where a blank on a finished page is written, even in an ea
   save(blankProject('sample'))
   location.hash = '#/ksas'
   render(<App />)
-  await userEvent.click(screen.getByRole('button', { name: 'Write it: outline' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Fill it in: outline' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Task outline' })).toBeTruthy()
 })
 
@@ -115,6 +115,7 @@ it('carries the performance into the T-Pop and checks the answers the way the co
   const user = userEvent.setup()
   save(blankProject('sample'))
   render(<App />)
+  await go(/^task analysis/i, /performance, trigger/i)
   await user.type(screen.getByLabelText('What they will learn to do'), 'Tie a knot')
   await go(/^learners/i, /who it is for/i)
   expect(main().getByText(/Tie a knot/)).toBeTruthy()
@@ -240,7 +241,7 @@ it('opens a carried blank where it is written', async () => {
   save(blankProject('sample'))
   location.hash = '#/tpop'
   render(<App />)
-  const [, carried] = main().getAllByRole('button', { name: /^write it/i })
+  const [, carried] = main().getAllByRole('button', { name: /^fill it in/i })
   await userEvent.click(carried!)
   expect(document.activeElement).toBe(main().getByLabelText('What they will learn to do'))
 })
@@ -332,7 +333,7 @@ it('opens a blank objective field from the finished page, and lets a stray objec
   save(removeItem(writeObjective(p, remove!.id, 'accuracy', ''), gather!.id))
   render(<App />)
   location.hash = '#/objectives'
-  await user.click(await main().findByRole('button', { name: /^Write it: What makes it correct/ }))
+  await user.click(await main().findByRole('button', { name: /^Fill it in: What makes it correct/ }))
   expect(main().getByRole('heading', { level: 2 }).textContent).toBe('Remove the plant')
   expect(document.activeElement).toBe(main().getByLabelText('What makes it correct'))
 
@@ -359,4 +360,18 @@ it('ties a writing tip to its field', async () => {
   const field = main().getByLabelText('How well do they read?')
   await userEvent.type(field, 'Well')
   expect(field.getAttribute('aria-describedby')!.split(' ')).toContain(main().getByText('Say more than one word.').id)
+})
+
+it('reopens at the page it was left on, unless the address names one', () => {
+  save(sampleProject('sample'))
+  location.hash = '#/tpop'
+  render(<App />).unmount()
+  location.hash = ''
+  const again = render(<App />)
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('finished page')
+  expect(document.title).toMatch(/Learners|T-Pop/)
+  again.unmount()
+  localStorage.setItem('training-builder:place', '#/gone')
+  render(<App />)
+  expect(document.title).toContain('Performance analysis')
 })

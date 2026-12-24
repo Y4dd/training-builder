@@ -580,6 +580,13 @@
       "description": "What the student gets, first in each entry of a finished tests or practice page.",
       "html": "<dl class=\"ds-lead\"><dt>Test</dt><dd>Your instructor will give you a potted plant. Take it out of its pot.</dd></dl>",
       "css": ".ds-lead { margin: 0; padding: 1em 1.25em; border-left: 3px solid var(--ink); background: var(--canvas); color: var(--ink); font: 400 1.0625rem/1.55 var(--sans); } .ds-lead dt { font-size: 0.875em; font-weight: 600; } .ds-lead dd { margin: 0; }"
+    },
+    {
+      "name": "Factor Box",
+      "kind": "custom",
+      "description": "One of the six factors in the performance analysis diagram, with what its answers come to. The current one is blue.",
+      "html": "<button class=\"ds-factor\" aria-current=\"true\"><span><b>E.</b> Know-how</span><span class=\"state\">1 answered “No”</span></button>",
+      "css": ".ds-factor { display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; width: 14rem; min-height: 5.75rem; padding: 0.75rem; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: 400 0.875rem/1.5 var(--sans); text-align: start; cursor: pointer; } .ds-factor:hover { background: var(--hover); } .ds-factor b { font-weight: 600; } .ds-factor[aria-current] { border-color: var(--accent); background: var(--accent-tint); font-weight: 600; } .ds-factor .state { color: var(--muted); font-weight: 400; }"
     }
   ],
   "narrative": {

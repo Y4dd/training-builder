@@ -100,7 +100,7 @@
 .hints .source { display: block; }
 
 .pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; align-self: start; gap: var(--s2); padding-top: var(--s2); }
-.pager .primary { margin-left: auto; }
+.pager-next { margin-left: auto; }
 
 /* At the left of the work, clear of the buttons at its right. */
 .undo { position: fixed; z-index: 2; inset: auto var(--s4) var(--s4) 17rem; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; pointer-events: none; }

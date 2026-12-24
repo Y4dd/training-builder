@@ -8,8 +8,8 @@ import { sampleProject } from './sample'
 import { blanksIn, StepDocument } from './StepDocument'
 
 const steps = packFor('sample').steps
-const analysis = steps[0]!
-const derivation = steps[1]!
+const analysis = steps.find((s) => s.id === 'task-analysis')!
+const derivation = steps.find((s) => s.id === 'ksas')!
 const sample = sampleProject('sample')
 const scrolled = vi.fn()
 
@@ -84,8 +84,8 @@ it('says which part is empty when asked to write it', async () => {
   const user = userEvent.setup()
   const { onEdit } = show(blankProject('sample'))
   expect(screen.queryByRole('navigation')).toBeNull()
-  await user.click(screen.getByRole('button', { name: 'Write it: Trigger' }))
-  await user.click(screen.getByRole('button', { name: 'Write it: outline' }))
+  await user.click(screen.getByRole('button', { name: 'Fill it in: Trigger' }))
+  await user.click(screen.getByRole('button', { name: 'Fill it in: outline' }))
   expect(onEdit.mock.calls).toMatchObject([[{ type: 'field', field: 'trigger' }], [{ type: 'outline' }]])
 })
 
@@ -147,7 +147,7 @@ it('counts a task or KSA with no text as a blank wherever it is shown', () => {
   const task = childrenOf(sample)[0]!.id
   const ksa = ksas(sample)[0]!.id
   const p = setValue(setValue(sample, task, 'text', ''), ksa, 'text', ' ')
-  expect(blanksIn(p, steps[2]!).map((b) => b.id)).toEqual([task, ksa])
+  expect(blanksIn(p, steps.find((s) => s.id === 'hierarchy')!).map((b) => b.id)).toEqual([task, ksa])
   expect(blanksIn(p, derivation).map((b) => b.id)).toEqual([task, ksa])
 })
 
@@ -178,5 +178,5 @@ it('numbers the tasks a KSA goes in as their objectives are, and asks for KSAs w
   const bare = { ...sample, items: sample.items.filter((i) => i.kind !== 'ksa' && i.values.of !== 'ksa') }
   expect(blanksIn(bare, objectives)).toEqual([{ part: { type: 'ksaList' } }])
   show(bare, objectives)
-  expect(screen.getByRole('button', { name: /^Write it: KSAs/ })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^Fill it in: KSAs/ })).toBeTruthy()
 })

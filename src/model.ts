@@ -1,11 +1,11 @@
 // The project and every change to it, as pure functions. Nothing here knows about React or a course.
 
-export const KINDS = ['performance', 'task', 'step', 'decision', 'ksa', 'tpop', 'overall', 'objective', 'courseTest', 'test', 'practice'] as const
+export const KINDS = ['performance', 'task', 'step', 'decision', 'ksa', 'tpop', 'overall', 'objective', 'courseTest', 'test', 'practice', 'analysis', 'goal', 'act', 'fuzzy'] as const
 export type Kind = (typeof KINDS)[number]
 export type KsaType = 'K' | 'S' | 'A'
 
 /** Kinds a project has exactly one of. */
-const SINGLE: Kind[] = ['performance', 'tpop', 'overall', 'courseTest']
+const SINGLE: Kind[] = ['performance', 'tpop', 'overall', 'courseTest', 'analysis', 'goal']
 
 /** `seen` is the source's text when this link was made or last reviewed. `part` names one of its values. */
 export type Link = { field: string; to: string; part?: string; seen: string }
@@ -44,6 +44,14 @@ export const VARYING = 'varying'
 export const TAUGHT = 'taught'
 /** The field on a KSA with its own task analysis. Its link is to the KSA itself, as it read then. */
 export const OUTLINED = 'outlined'
+/** The start of the values that hold the answers about what affects performance: `hps:E:1` is the first question of factor E. As a link's part, all of them. */
+export const HPS = 'hps'
+/** The field on the analysis that holds the discrepancy its causes and solutions were written for. */
+export const CAUSE = 'cause'
+/** The field on the goal whose link is to the goal itself, as it read when its performances were listed. */
+export const LISTED = 'listed'
+/** The sentence a performance becomes. Its link is to the performance itself, as it read then. */
+export const SENTENCE = 'sentence'
 
 export function newItem(kind: Kind, values: Record<string, string> = {}, parent?: string): Item {
   return { id: `${kind}_${crypto.randomUUID().slice(0, 8)}`, kind, ...(parent && { parent }), values, links: [] }
@@ -69,7 +77,7 @@ export function find(p: Project, id: string | undefined): Item | undefined {
 }
 
 export function isOutline(item: Item): boolean {
-  return item.kind === 'task' || item.kind === 'step' || item.kind === 'decision'
+  return item.kind === 'task' || item.kind === 'step' || item.kind === 'decision' || item.kind === 'act' || item.kind === 'fuzzy'
 }
 
 /** Outline lines under `parent`, or the tasks when there is none. */
@@ -186,7 +194,15 @@ function read(source: Item, part: string | undefined): string {
   if (part === VARYING && source.values.addressed === 'yes') return ''
   // The note is kept, unseen, when the answer is no longer “partly”.
   if (part === ENTERING_NOTE && source.values[ENTERING] !== 'partly') return ''
+  if (part === HPS) return factorCounts(source)
   return part ? (source.values[part] ?? '').trim() : describe(source)
+}
+
+/** How many of each factor's questions were answered “no”, as “D 1, E 2”. Empty until one is answered, and “0” when none is “no”. */
+export function factorCounts({ values }: Item): string {
+  const answers = Object.entries(values).filter(([id, answer]) => id.startsWith(`${HPS}:`) && answer)
+  const noes = answers.filter(([, answer]) => answer === 'no').map(([id]) => id.split(':')[1]!).sort()
+  return [...new Set(noes)].map((f) => `${f} ${noes.filter((n) => n === f).length}`).join(', ') || (answers.length ? '0' : '')
 }
 
 export const sameLink = (a: Omit<Link, 'seen'>, b: Omit<Link, 'seen'>) => a.field === b.field && a.to === b.to && a.part === b.part
@@ -212,6 +228,7 @@ export function reviews(p: Project): Review[] {
       // A task nested under another is a step for now, so what it held in the hierarchy waits unseen.
       if (link.field === NEEDS_FIRST && !inHierarchy(item)) return []
       if (link.field === ENTERING && !inHierarchy(item) && item.kind !== 'tpop') return []
+      if (link.field === SENTENCE && item.kind !== 'act') return []
       const source = byId.get(link.to)
       const gone = !source || (link.field === NEEDS_FIRST && !inHierarchy(source)) || (link.field === WITHIN && !isTrained(source))
         || (link.field === TAUGHT && !taught.includes(source))
@@ -280,7 +297,7 @@ export function moveItem(p: Project, id: string, move: Move): Project {
     return above ? addItem(rest, reparent(item, above.id)) : p
   }
   const parent = find(p, item.parent)
-  if (parent?.kind === 'ksa') return p // the top of a KSA's own outline
+  if (parent && !isOutline(parent)) return p // the top of a KSA's own outline, or of the goal's performances
   return parent ? addItem(rest, reparent(item, parent.parent), parent.id) : p
 }
 
