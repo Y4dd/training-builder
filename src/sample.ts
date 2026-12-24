@@ -2,7 +2,8 @@
 import { markLooked } from './progress'
 import { decide, members, setNeedsFirst } from './hierarchy'
 import { setTraining, setWithin, writeObjective } from './objectives'
-import { addItem, addKsa, blankProject, link, newItem, outline, setValue, single, type Entering, type KsaType, type Project } from './model'
+import { addItem, addKsa, blankProject, find, link, newItem, OUTLINED, outline, setValue, single, type Entering, type KsaType, type Project } from './model'
+import { trainIn, writeSheet } from './worksheets'
 
 type Line = [text: string, options?: { decision?: boolean; ksas?: [KsaType, string][]; lines?: Line[] }]
 
@@ -111,6 +112,136 @@ const KSA_OBJECTIVES: Record<string, [performance: string, answers: Answers, wit
     'Given a drawing without labels, name the parts of a plant (label the drawing), with the root ball, stem and base all correct.'], 'Check the roots'],
 }
 
+type Answered = Record<string, string | string[][]>
+
+const FIRMNESS = ['How firmly the plant sits', 'Slides out when tipped\nHeld by a few roots\nStuck all the way around']
+const POT = ['Pot', 'Soft plastic\nHard plastic\nClay']
+const SIZE = ['Size of the plant', 'Fits in one hand\nNeeds both hands']
+const EVERY = { addressed: 'yes', chance: 'no' }
+
+const COURSE_TEST: Answered = {
+  item: 'Repot a houseplant into a pot about 5 cm wider.',
+  conditions: 'A plant whose roots show at the drainage hole. A larger pot, potting mix, a trowel and a watering can.',
+  student: 'When you are ready to be tested, ask your instructor for a plant that has outgrown its pot. At your station you will find a trowel, potting mix, a watering can and pots of several sizes. Choose a pot and repot the plant. Tell your instructor when you are finished.',
+  ...EVERY,
+}
+
+const TESTS: Record<string, Answered> = {
+  'Gather supplies': {
+    item: 'Put everything you need on the table.', conditions: 'A plant that has outgrown its pot, a tape measure and a shelf of supplies.', evaluates: 'na', ...EVERY,
+    student: 'Your instructor will give you a plant that has outgrown its pot. From the shelf, bring everything you need to repot it to your table. Tell your instructor when you have it all.',
+  },
+  'Remove the plant': {
+    item: 'Take the plant out of its pot.', conditions: 'A potted plant, a trowel and a covered table.', evaluates: 'na', addressed: 'no',
+    student: 'Your instructor will give you a potted plant. At your station you will find a trowel and a covered table. Using them, take the plant out of its pot and lay it on the table.',
+    varying: [FIRMNESS, POT, SIZE],
+    variationItems: [
+      ['At station 1 you will find a small plant in a soft plastic pot. Take it out and lay it on the table.'],
+      ['At station 2 you will find a plant that is stuck in a clay pot. Using the trowel, take it out and lay it on the table.'],
+    ],
+  },
+  'Check the roots': {
+    item: 'Trim what is rotten and loosen the rest.', conditions: 'A plant out of its pot, good light and clean scissors.', evaluates: 'na', addressed: 'yes', chance: 'yes',
+    student: 'Your instructor will give you a plant that is out of its pot, and clean scissors. Get its roots ready for the new pot. Put everything you cut off on the tray.',
+    validation: 'Your instructor will give you a second plant. Get its roots ready too. If there is nothing to cut, say so.',
+  },
+  'Repot the plant': {
+    item: 'Set the plant in its new pot.', conditions: 'A plant with its roots checked, a new pot, potting mix and a trowel.', evaluates: 'na', ...EVERY,
+    student: 'Your instructor will give you a plant with its roots checked. At your station you will find a new pot, potting mix and a trowel. Put the plant in its new pot and take your hands away.',
+  },
+  'Water the plant': {
+    item: 'Water the plant.', conditions: 'A plant that has just been repotted, a watering can and a saucer.', evaluates: 'na', ...EVERY,
+    student: 'Water the plant that you have just repotted, using the watering can and the saucer at your station. You have 10 minutes.',
+  },
+  'tool and supply names': {
+    item: 'Name each tool and supply.', conditions: 'A table with every supply on it.', evaluates: 'yes', ...EVERY, train: 'within', sense: 'no',
+    student: 'At station 1 you will find a table with every supply on it. Point to each one and say its name.',
+  },
+  'judge resistance by feel': {
+    item: 'Say whether each plant is loose or stuck.', conditions: 'A potted plant and no tools.', evaluates: 'no', better: 'partly', more: 'yes', addressed: 'no',
+    student: 'At station 2 you will find a potted plant. Without using a tool, tip the pot and say “loose” or “stuck”.',
+    rewrite: 'At station 2 you will find a potted plant. Without using a tool, tip the pot, say “loose” or “stuck”, and tell your instructor what you felt that made you say so.',
+    moreItems: [['At station 3 you will find two potted plants. Say which one is held more firmly.']],
+    varying: [FIRMNESS, POT, ['Soil', 'Dry\nDamp\nSoaked'], SIZE],
+    variationItems: [
+      ['At station 4 you will find a small plant in a soft plastic pot with dry soil. Say “loose” or “stuck”.'],
+      ['At station 5 you will find a large plant in a clay pot with soaked soil. Say “loose” or “stuck”.'],
+      ['At station 6 you will find a plant held by a few roots in a hard plastic pot. Say “loose” or “stuck”.'],
+    ],
+    train: 'within', sense: 'yes',
+    which: 'Remove the plant. This is the first time they have to feel whether a plant is stuck, and pulling on one that is would break its stems.',
+  },
+  'signs of root rot': {
+    item: 'Point to the rotten roots.', conditions: 'Healthy and rotten roots side by side, in good light.', evaluates: 'yes', addressed: 'yes', chance: 'yes',
+    student: 'On the table by the window you will find a tray of roots. Point to every rotten one, and say when you are done.',
+    validation: 'Your instructor will give you a second tray. Point to every rotten root on it.',
+    train: 'own', why: 'Most plants that people bring have no rot, so they would not see any while checking their own.',
+  },
+  'parts of a plant': {
+    item: 'Label the parts of a plant.', conditions: 'A drawing without labels.', evaluates: 'yes', ...EVERY, train: 'within', sense: 'no',
+    student: 'Your instructor will give you a drawing of a plant without labels. Write the name of each part beside it.',
+  },
+}
+
+const ROT_STEPS: [text: string, options?: string[]][] = [
+  ['Hold the root ball in good light'],
+  ['Press one root at a time between two fingers'],
+  ['Is it brown and soft?', ['If yes, point to it', 'If no, go to the next root']],
+  ['Turn the root ball and check the other side'],
+]
+
+const REMOVING = `The instructor shows the whole task once, with a plant that slides out. In pairs, students then practice at a covered table with small plants in soft pots.
+Exercise 1: tip a plant that slides out and lift it by the root ball.
+Exercise 2: run the trowel around the edge of a pot the instructor has already loosened, then tip it.
+Exercise 3: do the whole task alone.`
+const REMOVING_VARIED = REMOVING.replace('do the whole task alone.', 'do the whole task alone with a plant held by a few roots.\nExercise 4: do it again with a clay pot, and then with a plant that needs both hands.')
+
+/** The practice after each step, and why they can tell by themselves how it went. */
+const simple = (first: string, second: string, third: string, why: string): Answered => ({
+  practice1: first, practice2: `${first} ${second}`.trim(), practice3: `${first} ${second} ${third}`.replace('  ', ' '),
+  adequacy: 'all', adequacyWhy: why, diagnostic: 'all', diagnosticWhy: 'The list says what to look for, so they can see what is missing.',
+  corrective: 'all', correctiveWhy: 'They have just been shown how to do it right.', criteria: 'yes',
+})
+
+const PRACTICES: Record<string, Answered> = {
+  'Gather supplies': {
+    whole: 'yes', once: 'yes',
+    ...simple('Each student gets a plant and brings what it needs from the shelf to the table.', '', 'They check the table against the supply list.', 'The supply list is on the wall.'),
+  },
+  'Remove the plant': {
+    whole: 'yes', once: 'no',
+    hard: [
+      ['Does the plant slide out?', 'Say “loose” when the pot is already off\nSay “loose” or “stuck” with two very different plants\nSay it with any plant'],
+      ['If no, run the trowel around the inside edge and tip again', 'Run the trowel around an empty pot\nRun it around a pot with loose soil'],
+    ],
+    approximations: [['Lift out a plant that is already loose'], ['Free and lift out a plant with help from a partner'], ['Do the whole task alone']],
+    practice1: REMOVING, practice2: REMOVING_VARIED,
+    adequacy: 'some', adequacyWhy: 'A whole root ball and a broken stem are easy to see, so they can check exercises 1, 3 and 4 by looking.',
+    adequacyHow: 'In exercise 2 the partner watches the trowel and uses the checklist, because the student cannot see inside the pot.',
+    diagnostic: 'no', diagnosticHow: 'The instructor watches each pair during exercises 2 to 4 and says what went wrong: the angle of the trowel, the grip, or pulling on the stem.',
+    corrective: 'some', correctiveWhy: 'Most will tip the pot again once they hear that it is still stuck.',
+    correctiveHow: 'The instructor shows the grip or the angle again, and a card at each table lists what to try next.',
+    practice3: `${REMOVING_VARIED}\nIn every exercise the partner follows a checklist: root ball whole, no stems broken, soil on the paper. The instructor walks around, says what went wrong and shows the grip again.`,
+    criteria: 'yes',
+  },
+  'Check the roots': {
+    whole: 'no', chain: 'forward', rounds: [['Say which roots to cut'], ['Say which roots to cut, then cut them'], ['Cut the bad roots and loosen the rest']],
+    ...simple('Pairs work on one plant in good light and add a step in each round.', '', 'The partner compares the roots with the photos on the table.', 'The photos show a finished root ball.'),
+  },
+  'Repot the plant': {
+    whole: 'no', chain: 'back', rounds: [['Fill around a plant that is already set'], ['Set the plant and fill around it'], ['Do every step']],
+    ...simple('Each student has a tray to work over, and adds an earlier step in each round.', '', 'They hold a ruler against the rim.', 'The ruler shows whether the plant sits 2 cm below the rim.'),
+  },
+  'Water the plant': {
+    whole: 'yes', once: 'yes',
+    ...simple('Each student waters the plant they have just repotted.', '', 'They look at the saucer and the rim.', 'Water in the saucer and soil on the table are easy to see.'),
+  },
+  'signs of root rot': {
+    whole: 'yes', once: 'yes',
+    ...simple('Each student sorts a tray of ten roots into good and bad.', '', 'They turn each root over to see the answer on its tag.', 'Every root has a tag underneath.'),
+  },
+}
+
 export function sampleProject(packId: string): Project {
   let p: Project = { ...blankProject(packId), name: 'Sample: repot a houseplant' }
   const performance = single(p, 'performance')!.id
@@ -150,6 +281,25 @@ export function sampleProject(packId: string): Project {
     write(named(ksa), answers)
     p = setTraining(p, named(ksa), within ? 'within' : 'own')
     if (within) p = setWithin(p, named(ksa), named(within), true)
+  }
+  const store = (answer: string | string[][]) => (typeof answer === 'string' ? answer : JSON.stringify(answer))
+  const courseTest = single(p, 'courseTest')!.id
+  for (const [field, answer] of Object.entries(COURSE_TEST)) p = setValue(p, courseTest, field, store(answer))
+  p = link(p, courseTest, 'objective', overall, 'text')
+  for (const [text, type] of ROT_STEPS.map(([t, o]) => [t, o ? 'decision' : 'step'] as const)) {
+    const line = newItem(type, { text }, named('signs of root rot'))
+    p = addItem(p, line)
+    for (const option of ROT_STEPS.find(([t]) => t === text)![1] ?? []) p = addItem(p, newItem('step', { text: option }, line.id))
+  }
+  p = link(p, named('signs of root rot'), OUTLINED, named('signs of root rot'))
+  for (const [kind, all] of [['test', TESTS], ['practice', PRACTICES]] as const) {
+    for (const [text, answers] of Object.entries(all)) {
+      const target = find(p, named(text))!
+      const of = target.kind === 'task' ? 'task' : 'ksa'
+      for (const [field, answer] of Object.entries(answers)) {
+        p = field === 'train' ? trainIn(p, { kind, of }, target, answer as 'own' | 'within') : writeSheet(p, { kind, of }, target, field, store(answer))
+      }
+    }
   }
   for (const { item } of outline(p)) p = markLooked(p, 'ksas', item)
   for (const item of members(p)) p = markLooked(p, 'relationships', item)

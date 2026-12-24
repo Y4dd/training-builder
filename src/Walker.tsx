@@ -116,7 +116,9 @@ export function Walker({ noun, doneWord, entries, walk, title, name = title, abo
   useEffect(() => {
     if (before.current === at) return
     before.current = at
-    if (document.activeElement === document.body) heading.current?.focus()
+    // Where an entry is written at length, the work after "Next" is above the button, so Tab must go there.
+    const pressed = where.current?.closest('.walk-wide') && document.activeElement?.closest('.walk-go')
+    if (pressed || document.activeElement === document.body) heading.current?.focus({ preventScroll: true })
     where.current?.scrollIntoView?.({ block: 'nearest' })
   }, [at, heading])
 

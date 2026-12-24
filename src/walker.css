@@ -2,7 +2,8 @@
 :root { --dock: clamp(21rem, 31vw, 25rem); }
 .walk { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
 /* Positioned, or the hidden text for screen readers inside them would stretch the page. */
-.walk > * { position: relative; min-width: 0; }
+.walk > *, .ask-work { position: relative; }
+.walk > * { min-width: 0; }
 .walk > .page-head { padding: 1.75rem clamp(var(--s4), 4vw, 2rem) 0; }
 .walk-progress { padding: var(--s2) clamp(var(--s4), 4vw, 2rem) var(--s4); color: var(--muted); font-variant-numeric: tabular-nums; }
 
@@ -10,7 +11,7 @@
 .ask { --edge: clamp(var(--s4), 4vw, 2rem); padding: var(--s4) var(--edge) var(--s5); border-top: 1px solid var(--line); background: var(--bg); }
 .ask-walk { padding-bottom: 0; }
 .ask > *, .ask-work > * { min-width: 0; }
-.walk-where { display: flex; align-items: center; gap: var(--s3); color: var(--muted); font-variant-numeric: tabular-nums; }
+.walk-where { scroll-margin-top: 2rem; display: flex; align-items: center; gap: var(--s3); color: var(--muted); font-variant-numeric: tabular-nums; }
 .walk-where > p { flex: none; }
 .walk-where select { min-height: 2rem; padding: var(--s1) var(--s2); border-color: var(--line); color: var(--ink); font-size: var(--ui); text-overflow: ellipsis; }
 .walk-title { display: grid; gap: var(--s1); }
@@ -96,15 +97,26 @@ html:has(.walk-go) { scroll-padding-bottom: 5.5rem; }
 }
 
 /* Where the answers are written at length, the question gets the width and the list is the narrow side. */
-.walk-objectives textarea { min-height: 2.75rem; }
+.walk-wide textarea { min-height: 2.75rem; }
 @media (min-width: 68rem) {
-  .walk-objectives:has(.walk-side) { grid-template: auto auto minmax(0, 1fr) / clamp(16rem, 24vw, 21rem) minmax(0, 1fr); }
-  .walk-objectives:has(.walk-side) > .page-head { padding-bottom: 0; }
-  .walk-objectives > .page-head h1 { padding-right: 0; }
-  .walk-objectives > .walk-progress { grid-area: 2 / 1; justify-self: start; padding: var(--s2) 2rem var(--s4); }
-  .walk-objectives > .walk-side { grid-area: 3 / 1; }
-  .walk-objectives .ask { --edge: clamp(var(--s5), 3vw, var(--s6)); }
-  .walk-objectives .ask-work > * { width: 100%; max-width: 46rem; }
-  .walk-objectives .walk-go { padding-right: max(var(--edge), 100% - 46rem - var(--edge)); }
-  body:has(.walk-objectives .walk-go) .undo { inset: auto var(--s4) 5rem calc(15.5rem + clamp(16rem, 24vw, 21rem) + var(--s4)); }
+  .walk-wide:has(.walk-side) { grid-template: auto auto minmax(0, 1fr) / clamp(16rem, 24vw, 21rem) minmax(0, 1fr); }
+  .walk-wide:has(.walk-side) > .page-head { padding-bottom: 0; }
+  .walk-wide > .page-head h1 { padding-right: 0; }
+  .walk-wide > .walk-progress { grid-area: 2 / 1; justify-self: start; padding: var(--s2) 2rem var(--s4); }
+  .walk-wide > .walk-side { grid-area: 3 / 1; }
+  .walk-wide .ask { --edge: clamp(var(--s5), 3vw, var(--s6)); }
+  .walk-wide .ask-work > * { width: 100%; max-width: 46rem; }
+  .walk-wide .walk-go { padding-right: max(var(--edge), 100% - 46rem - var(--edge)); }
+  body:has(.walk-wide .walk-go) .undo { inset: auto var(--s4) 5rem calc(15.5rem + clamp(16rem, 24vw, 21rem) + var(--s4)); }
 }
+
+/* A test or a practice: many questions about one entry, in parts. */
+.sheet, .sheet-group { display: grid; gap: var(--s5); }
+.sheet > *, .sheet-group > * { min-width: 0; }
+.sheet-group:not(:first-child) { padding-top: var(--s5); border-top: 1px solid var(--line); }
+.sheet-group > h3 { font-size: var(--write); }
+.walk-wide .field > p { max-width: 70ch; }
+.walk-taught, .walk-outline { display: grid; gap: var(--s1); padding: 0; list-style: none; }
+.walk-outline { margin-top: var(--s2); }
+.walk-side > .walk-note { padding: var(--s4) 2rem; border-top: 1px solid var(--line); }
+.walk-wide .outline-text > textarea { min-height: 0; }

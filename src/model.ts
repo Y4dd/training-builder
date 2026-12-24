@@ -1,11 +1,11 @@
 // The project and every change to it, as pure functions. Nothing here knows about React or a course.
 
-export const KINDS = ['performance', 'task', 'step', 'decision', 'ksa', 'tpop', 'overall', 'objective'] as const
+export const KINDS = ['performance', 'task', 'step', 'decision', 'ksa', 'tpop', 'overall', 'objective', 'courseTest', 'test', 'practice'] as const
 export type Kind = (typeof KINDS)[number]
 export type KsaType = 'K' | 'S' | 'A'
 
 /** Kinds a project has exactly one of. */
-const SINGLE: Kind[] = ['performance', 'tpop', 'overall']
+const SINGLE: Kind[] = ['performance', 'tpop', 'overall', 'courseTest']
 
 /** `seen` is the source's text when this link was made or last reviewed. `part` names one of its values. */
 export type Link = { field: string; to: string; part?: string; seen: string }
@@ -27,11 +27,23 @@ export const REQUIRED_BY = 'requiredBy'
 export const NEEDS_FIRST = 'needsFirst'
 /** Whether entering students already have a task or KSA. Its link is to the item itself, as it read then. */
 export const ENTERING = 'entering'
+/** Which part of a partly known one still needs training. */
+export const ENTERING_NOTE = 'enteringNote'
 export type Entering = 'yes' | 'partly' | 'no'
 /** The field on an objective that holds the task or KSA it is for. The whole performance has its own kind, `overall`. */
 export const OBJECTIVE = 'objectiveFor'
 /** The field on a KSA's objective that holds the tasks it will be trained within. */
 export const WITHIN = 'within'
+/** The field on a test or practice that holds the task or KSA it is for. Only its removal needs review: the objective carries its text. */
+export const ABOUT = 'about'
+/** The field on a test or practice that holds the objective it was written from. */
+export const WRITTEN_FROM = 'objective'
+/** The conditions that vary: a list in a test, and in a practice also the link to that list. */
+export const VARYING = 'varying'
+/** The field on a task's practice that holds the KSAs trained within the task. */
+export const TAUGHT = 'taught'
+/** The field on a KSA with its own task analysis. Its link is to the KSA itself, as it read then. */
+export const OUTLINED = 'outlined'
 
 export function newItem(kind: Kind, values: Record<string, string> = {}, parent?: string): Item {
   return { id: `${kind}_${crypto.randomUUID().slice(0, 8)}`, kind, ...(parent && { parent }), values, links: [] }
@@ -45,6 +57,12 @@ export function blankProject(packId: string): Project {
 }
 
 // Reading
+
+/** What the project is called: its own name, or until it has one, the performance. */
+export function projectName(p: Project): string {
+  const name = p.name.trim()
+  return name && name !== UNTITLED ? name : single(p, 'performance')?.values.text?.trim() ?? ''
+}
 
 export function find(p: Project, id: string | undefined): Item | undefined {
   return p.items.find((i) => i.id === id)
@@ -70,6 +88,31 @@ export function inHierarchy(item: Item): boolean {
 /** Above the prerequisite line, which is where anything not decided yet stays. */
 export function isTrained(item: Item): boolean {
   return inHierarchy(item) && item.values[ENTERING] !== 'yes'
+}
+
+export function objectiveOf(p: Project, targetId: string): Item | undefined {
+  return p.items.find((i) => i.links.some((l) => l.field === OBJECTIVE && l.to === targetId))
+}
+
+/** The test or practice for a task or KSA. */
+export function sheetOf(p: Project, kind: Kind, targetId: string): Item | undefined {
+  return p.items.find((i) => i.kind === kind && i.links.some((l) => l.field === ABOUT && l.to === targetId))
+}
+
+export type Trained = { how: 'own' | 'within' | undefined; tasks: string[] }
+
+/** Where a KSA is trained. Its test has the last word, and until it says, its objective does. */
+export function trainingOf(p: Project, ksaId: string): Trained {
+  const test = sheetOf(p, 'test', ksaId)
+  const said = test?.values.train ? test : objectiveOf(p, ksaId)
+  const how = said?.values.train
+  if (how !== 'own' && how !== 'within') return { how: undefined, tasks: [] }
+  return { how, tasks: how === 'own' ? [] : said!.links.filter((l) => l.field === WITHIN).map((l) => l.to) }
+}
+
+/** The KSAs that will be trained within a task. */
+export function taughtIn(p: Project, taskId: string): Item[] {
+  return ksas(p).filter((k) => isTrained(k) && trainingOf(p, k.id).tasks.includes(taskId))
 }
 
 export function ksas(p: Project): Item[] {
@@ -103,9 +146,17 @@ export function outline(p: Project, parent?: string, depth = 0, prefix = ''): Ou
 /** Pasted text as outline lines: how far in each one sits, and its text without a number or bullet. */
 export function pastedLines(text: string): { depth: number; text: string }[] {
   const indents: number[] = []
-  return text.split(/\r?\n/).flatMap((row) => {
+  const rows = text.split(/\r?\n/)
+  const capitals = new Set(rows.map((row) => row.match(/^\s*([A-Z]{1,4})\. /)?.[1]))
+  /** “I. Smith” starts with an initial, unless the letter or numeral next to it starts a line too. */
+  const initial = (row: string) => {
+    const c = row.match(/^\s*([A-Z])\. /)?.[1]
+    const beside = c && [String.fromCharCode(c.charCodeAt(0) - 1), String.fromCharCode(c.charCodeAt(0) + 1), `${c}I`, `I${c}`]
+    return beside && !beside.some((b) => capitals.has(b))
+  }
+  return rows.flatMap((row) => {
     // Word puts a tab after its markers. "o" and "1.1" need it, since they also start ordinary text.
-    const bare = row.trim().replace(/^(?:(?:[-*•◦▪§·–]|\(?(?:\d{1,3}|[a-z]|[ivx]{1,5})[.)])(?:\s+|$)|(?:o|\d{1,3}(?:\.\d{1,3})+\.?)\t\s*)/i, '')
+    const bare = initial(row) ? row.trim() : row.trim().replace(/^(?:(?:[-*•◦▪§·–]|\(?(?:\d{1,3}|[a-z]|[ivx]{1,5})[.)])(?:\s+|$)|(?:o|\d{1,3}(?:\.\d{1,3})+\.?)\t\s*)/i, '')
     if (!bare) return []
     const indent = row.match(/^\s*/)![0].replaceAll('\t', '    ').length
     while (indents.length && indents.at(-1)! >= indent) indents.pop()
@@ -131,29 +182,43 @@ export function describe(item: Item): string {
 }
 
 function read(source: Item, part: string | undefined): string {
+  // A test that covers every condition has none that vary, whatever was listed before.
+  if (part === VARYING && source.values.addressed === 'yes') return ''
+  // The note is kept, unseen, when the answer is no longer “partly”.
+  if (part === ENTERING_NOTE && source.values[ENTERING] !== 'partly') return ''
   return part ? (source.values[part] ?? '').trim() : describe(source)
 }
 
 export const sameLink = (a: Omit<Link, 'seen'>, b: Omit<Link, 'seen'>) => a.field === b.field && a.to === b.to && a.part === b.part
 
+export const isAbout = (l: Link) => l.field === OBJECTIVE || l.field === ABOUT
+
 /** Every link whose source has changed or gone since it was last reviewed. Computed, never stored. */
 export function reviews(p: Project): Review[] {
   const byId = new Map(p.items.map((i) => [i.id, i]))
   return p.items.flatMap((item) => {
-    const about = item.links.find((l) => l.field === OBJECTIVE)?.to
+    const about = item.links.find(isAbout)?.to
     const target = byId.get(about ?? '')
-    // An objective for something that is no longer trained waits unseen, in case it is again.
+    // What was written for something that is no longer trained waits unseen, in case it is again.
     if (target && !isTrained(target)) return []
-    return item.links.flatMap((link) => {
-      if (about && !target && link.field !== OBJECTIVE) return []
+    if (target?.kind === 'ksa' && item.kind === 'practice' && trainingOf(p, target.id).how !== 'own') return []
+    const taught = target?.kind === 'task' && item.kind === 'practice' ? taughtIn(p, target.id) : []
+    const added = taught.filter((k) => !item.links.some((l) => l.field === TAUGHT && l.to === k.id))
+      .map((k): Review => ({ item, link: { field: TAUGHT, to: k.id, seen: '' }, was: '', now: describe(k) }))
+    return item.links.flatMap((link): Review[] => {
+      if (about && !target && (!isAbout(link) || link.part)) return []
+      if (link.field === ABOUT && target) return []
+      if (link.field === OUTLINED && (!isTrained(item) || trainingOf(p, item.id).how !== 'own' || !childrenOf(p, item.id).length)) return []
       // A task nested under another is a step for now, so what it held in the hierarchy waits unseen.
       if (link.field === NEEDS_FIRST && !inHierarchy(item)) return []
       if (link.field === ENTERING && !inHierarchy(item) && item.kind !== 'tpop') return []
       const source = byId.get(link.to)
       const gone = !source || (link.field === NEEDS_FIRST && !inHierarchy(source)) || (link.field === WITHIN && !isTrained(source))
+        || (link.field === TAUGHT && !taught.includes(source))
+      if (link.field === WITHIN && item.kind === 'test' && !gone) return [] // the KSA's objective already says that the task reads differently
       const now = gone ? null : read(source, link.part)
       return now === link.seen ? [] : [{ item, link, was: link.seen, now }]
-    })
+    }).concat(added)
   })
 }
 
@@ -215,6 +280,7 @@ export function moveItem(p: Project, id: string, move: Move): Project {
     return above ? addItem(rest, reparent(item, above.id)) : p
   }
   const parent = find(p, item.parent)
+  if (parent?.kind === 'ksa') return p // the top of a KSA's own outline
   return parent ? addItem(rest, reparent(item, parent.parent), parent.id) : p
 }
 
@@ -238,7 +304,8 @@ export function markReviewed(p: Project, { item, link: l, now }: Review): Projec
   const seen = read(source, l.part)
   return change(p, item.id, (i) => ({
     ...i,
-    links: i.links.map((x) => (sameLink(x, l) ? { ...x, seen } : x)),
+    // One that was only noticed, such as a KSA added to a task, is linked now.
+    links: i.links.some((x) => sameLink(x, l)) ? i.links.map((x) => (sameLink(x, l) ? { ...x, seen } : x)) : [...i.links, { ...l, seen }],
   }))
 }
 

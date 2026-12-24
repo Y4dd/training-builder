@@ -137,3 +137,11 @@ group('project files', () => {
     expect(() => m.parseProject(file(item({ parent: 'b' }), item({ id: 'b', parent: 'a' })))).toThrow(/under itself/)
   })
 })
+
+it('keeps an initial at the start of a pasted line, but not a list’s letters', () => {
+  const texts = (text: string) => m.pastedLines(text).map((l) => l.text)
+  expect(texts('Greet the lead\nI. Smith signs the form')).toEqual(['Greet the lead', 'I. Smith signs the form'])
+  expect(texts('A. Rinse\nB. Dry')).toEqual(['Rinse', 'Dry'])
+  expect(texts('I. Rinse\nII. Dry\nIII. Fold\nIV. Stack\nV. Store')).toEqual(['Rinse', 'Dry', 'Fold', 'Stack', 'Store'])
+  expect(texts('a. Rinse\nI.\tDry')).toEqual(['Rinse', 'Dry'])
+})

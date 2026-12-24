@@ -12,7 +12,7 @@ Anyone who has to develop a training, whether or not they have taken a course in
 
 ## Product Purpose
 
-Guides one person through developing a training, one step and one section at a time: task analysis, KSAs, the hierarchy, the target population, prerequisites, and later objectives, tests and practice. Each step ends in a finished, readable web page. Success is a person who always knows what to do next, never retypes an answer, and can hand over a page that needs no explanation.
+Guides one person through developing a training, one step and one section at a time: task analysis, KSAs, the hierarchy, the target population, prerequisites, objectives, tests and practice. Each step ends in a finished, readable web page. Success is a person who always knows what to do next, never retypes an answer, and can hand over a page that needs no explanation.
 
 ## Positioning
 

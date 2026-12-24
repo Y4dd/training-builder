@@ -1,7 +1,7 @@
 // The objective for each task and KSA that will be trained. The one for the whole performance is an ordinary form.
 import { allBefore, needs } from './hierarchy'
 import {
-  addItem, bareKsa, childrenOf, find, isTrained, ksas, link, newItem, OBJECTIVE, setValue, unlink, WITHIN, type Item, type Project,
+  addItem, bareKsa, childrenOf, ENTERING_NOTE, find, isTrained, ksas, link, newItem, OBJECTIVE, objectiveOf, setValue, unlink, WITHIN, type Item, type Project,
 } from './model'
 import type { Section } from './pack'
 
@@ -13,13 +13,11 @@ export function targets(p: Project, of: ObjectiveSection['of']): Item[] {
   return (of === 'task' ? childrenOf(p) : ksas(p)).filter(isTrained)
 }
 
-export function objectiveOf(p: Project, targetId: string): Item | undefined {
-  return p.items.find((i) => i.links.some((l) => l.field === OBJECTIVE && l.to === targetId))
-}
+export { objectiveOf }
 
 /** Objectives whose task or KSA was removed. */
 export function strays(p: Project, of: ObjectiveSection['of']): Item[] {
-  return p.items.filter((i) => i.values.of === of && i.links.some((l) => l.field === OBJECTIVE && !find(p, l.to)))
+  return p.items.filter((i) => i.kind === 'objective' && i.values.of === of && i.links.some((l) => l.field === OBJECTIVE && !find(p, l.to)))
 }
 
 /** The performance starts as the task or KSA reads, without "know" or "know how to", until something is written. */
@@ -32,10 +30,11 @@ export function objectiveValues(p: Project, target: Item): Record<string, string
 function change(p: Project, targetId: string, fn: (p: Project, id: string) => Project): Project {
   const target = find(p, targetId)
   if (!target) return p
+  const noted = (q: Project, id: string) => fn(link(q, id, OBJECTIVE, targetId, ENTERING_NOTE), id) // shown above the fields, so read while writing
   const there = objectiveOf(p, targetId)
-  if (there) return fn(p, there.id)
+  if (there) return noted(p, there.id)
   const item = newItem('objective', { of: target.kind, ...objectiveValues(p, target) })
-  return fn(link(addItem(p, item), item.id, OBJECTIVE, targetId), item.id)
+  return noted(link(addItem(p, item), item.id, OBJECTIVE, targetId), item.id)
 }
 
 export function writeObjective(p: Project, targetId: string, field: string, value: string): Project {

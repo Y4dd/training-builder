@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { Field, Groups, Source } from './Field'
+import { Follows, Groups, Source } from './Field'
 import { Icon, ICONS } from './Icon'
 import { KsaDeriver, KsaList } from './Ksas'
 import { Prerequisites, Relationships } from './HierarchySteps'
-import { blankProject, childrenOf, describe, ksas, link, markReviewed, OBJECTIVE, parseProject, reviews, setValue, single, type Item, type Project, type Review } from './model'
+import { blankProject, childrenOf, describe, isAbout, ksas, link, markReviewed, projectName, parseProject, reviews, setValue, single, UNTITLED, type Item, type Project, type Review } from './model'
 import { Objectives } from './ObjectiveSteps'
 import { OutlineEditor } from './OutlineEditor'
 import { hintsFor, settles, valueOf, type FieldDef, type Hint, type Pack, type Section, type StepDef } from './pack'
@@ -16,6 +16,8 @@ import { StepDocument, type Written } from './StepDocument'
 import { exportFile } from './storage'
 import { useProject, type Update } from './useProject'
 import type { Memory } from './Walker'
+import { asked, isAnswered } from './worksheets'
+import { Carried, KsaOutlines, Question, Worksheets, type Home } from './WorksheetSteps'
 import './app.css'
 
 type Page = { step: StepDef; section: Section | null; href: string; title: string }
@@ -36,13 +38,17 @@ function written<T extends Written>(pages: Page[], part: T): T {
   return field?.type === 'carried' ? { ...part, kind: field.from.kind, field: field.from.field } : part
 }
 
+/** Where it is said how each KSA is trained. */
+const trainingPage = (pages: Page[]) => pages.find(({ section: s }) => s?.type === 'worksheet' && s.kind === 'test' && s.of === 'ksa')
+
 /** Where a part of a finished page is written, which can be an earlier step. */
 function ownerOf(pages: Page[], part: Written): Page | undefined {
+  if (part.type === 'training') return trainingPage(pages)
   return pages.find(({ section: s }) =>
     part.type === 'field'
       ? s?.type === 'form' && s.kind === part.kind && s.fields.some((f) => f.id === part.field)
-      : part.type === 'objectives'
-        ? s?.id === part.section && s.type === 'objectives'
+      : 'section' in part
+        ? s?.id === part.section && s.type === part.type
         : s?.type === (part.type === 'hierarchy' ? 'prerequisites' : part.type),
   )
 }
@@ -52,7 +58,7 @@ function placeOf(pages: Page[], r: Review): { page: Page; id: string } | undefin
   const page = pages.find((p) => p.section && settles(p.section, r))
   if (!page) return undefined
   const type = page.section!.type
-  const about = r.item.links.find((l) => l.field === OBJECTIVE)?.to // an objective is shown at its task or KSA
+  const about = r.item.links.find(isAbout)?.to // an objective, test or practice is shown at its task or KSA
   return { page, id: type === 'form' ? r.link.field : type === 'ksas' ? r.link.to : about ?? r.item.id }
 }
 
@@ -94,9 +100,13 @@ export function App() {
     const now = new Map(project!.items.map((i) => [i.id, i]))
     const was = offer!.project.items
     const back = was.find((i) => !now.has(i.id)) ?? was.find((i) => describe(i) !== describe(now.get(i.id)!))
+    const at = document.activeElement
+    const from = at?.closest('main') ? at : beforeUndo.current // the offer has the keyboard when its button was pressed
     flushSync(undo)
     const row = back && (document.getElementById(`outline-${back.id}`) ?? document.getElementById(`ksa-${back.id}`))?.closest('li')
     if (row) row.focus()
+    // A row of a list has no id to find it by, and lines pasted above one leave it as it was, but the keyboard was left beside them.
+    else if (from?.isConnected && from.closest('.rows, .outline-list')) (from as HTMLElement).focus()
     else document.querySelector('h1')?.focus({ preventScroll: true })
   }
 
@@ -170,12 +180,12 @@ export function App() {
       <header className="bar no-print">
         <span className="bar-brand">Training builder</span>
         <button className="quiet bar-project" popoverTarget="project-menu">
-          <span>{project.name || 'Untitled training'}</span><Icon d={ICONS.down} />
+          <span>{projectName(project) || UNTITLED}</span><Icon d={ICONS.down} />
         </button>
         <div className="project-menu" id="project-menu" popover="auto">
           <label>
             <span>Project name</span>
-            <input value={project.name} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} />
+            <input value={project.name === UNTITLED ? '' : project.name} placeholder={projectName(project) || UNTITLED} onChange={(e) => update((p) => ({ ...p, name: e.target.value }))} />
           </label>
           <OpenFile menu="project-menu" onFile={openFile} />
           <button className="quiet" popoverTarget="project-menu" popoverTargetAction="hide" onClick={() => setWaiting(newProject())}>New training</button>
@@ -212,7 +222,7 @@ export function App() {
       </div>
       {waiting && (
         <ReplaceDialog
-          name={project.name}
+          name={projectName(project) || UNTITLED}
           onCancel={() => setWaiting(null)}
           onReplace={() => start(waiting)}
           onExport={() => {
@@ -363,7 +373,8 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
       })}
     </ol>
   )
-  const walk = section && ['ksas', 'relationships', 'prerequisites', 'objectives'].includes(section.type)
+  const long = section && ['objectives', 'worksheet', 'ksaOutlines'].includes(section.type) // answers written at length
+  const walk = long || (section && ['ksas', 'relationships', 'prerequisites'].includes(section.type))
   const guidance = section && <Hints key={href} hints={hintsFor(section)} beside={walk ? undefined : section.type === 'outline' ? '96rem' : '75rem'} />
   const body = section && (
     <SectionBody
@@ -375,6 +386,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
       memory={(memories.current[href] ??= {})}
       guidance={guidance}
       after={after}
+      openAt={openAt}
     />
   )
   return (
@@ -387,7 +399,7 @@ function Workspace({ project, update }: { project: Project; update: Update }) {
         </summary>
         <nav aria-label="All steps">{steps}</nav>
       </details>
-      <main className={walk ? `walk walk-${section.type}` : section ? `page page-${section.type}` : 'reading'}>
+      <main className={walk ? `walk walk-${section.type}${long ? ' walk-wide' : ''}` : section ? `page page-${section.type}` : 'reading'}>
         {section ? (
           <>
             <div className="page-head">
@@ -446,7 +458,7 @@ function Progress({ count, started }: { count: Count; started?: boolean }) {
 
 type Form = Extract<Section, { type: 'form' }>
 
-function SectionBody({ section, project, update, pages, memory, guidance, after }: {
+function SectionBody({ section, project, update, pages, memory, guidance, after, openAt }: {
   section: Section
   project: Project
   update: Update
@@ -454,9 +466,18 @@ function SectionBody({ section, project, update, pages, memory, guidance, after 
   memory: Memory
   guidance: ReactNode
   after: Page | undefined
+  openAt: (page: Page, id: string, field?: string) => void
 }) {
   const outlineHref = pages.find((p) => p.section?.type === 'outline')?.href
   const walk = { project, update, memory, guidance, after, outlineHref }
+  /** Where the tasks or KSAs gone through here come from. */
+  const sourceOf = (of: 'task' | 'ksa') => pages.find((p) => p.section?.type === (of === 'ksa' && childrenOf(project).length ? 'ksas' : 'outline'))
+  const decide = trainingPage(pages)
+  /** Where the objectives they are written from are. */
+  const homeOf = (id: string): Home | undefined => {
+    const page = pages.find((p) => p.section?.type === 'objectives' && p.section.id === id)
+    return page && { href: page.href, title: page.title, open: (to, field) => openAt(page, to, field) }
+  }
   switch (section.type) {
     case 'form': {
       const item = single(project, section.kind)
@@ -476,10 +497,12 @@ function SectionBody({ section, project, update, pages, memory, guidance, after 
       const from = forms[0] && { href: forms[0].href, title: forms[0].step.title }
       return <Prerequisites {...walk} section={section} basis={basis} from={from} />
     }
-    case 'objectives': {
-      const type = section.of === 'ksa' && childrenOf(project).length ? 'ksas' : 'outline'
-      return <Objectives {...walk} section={section} source={pages.find((p) => p.section?.type === type)} />
-    }
+    case 'objectives':
+      return <Objectives {...walk} section={section} source={sourceOf(section.of)} />
+    case 'worksheet':
+      return <Worksheets {...walk} section={section} source={sourceOf(section.of)} home={homeOf(section.objectives)} decide={decide} />
+    case 'ksaOutlines':
+      return <KsaOutlines {...walk} section={section} source={sourceOf('ksa')} home={homeOf(section.objectives)} decide={decide} />
   }
 }
 
@@ -491,37 +514,39 @@ function FormSection({ section, item, project, update, pages }: {
   pages: Page[]
 }) {
   const { rules = {} } = section
-  const written = section.fields.filter((f) => f.type !== 'carried')
-  const blank = written.filter((f) => !item.values[f.id]?.trim())
+  const fields = asked(section.fields, item.values)
+  const blank = fields.filter((f) => f.type !== 'carried' && !isAnswered(f, item.values[f.id]))
+  // What a hint can quote: the item that the carried text belongs to.
+  const carried = section.fields.find((f) => f.type === 'carried')
+  const objective = carried?.type === 'carried' ? single(project, carried.from.kind)?.values : undefined
   const pending = reviews(project).filter((r) => settles(section, r))
 
-  const write = (field: FieldDef, value: string) =>
+  const write = (field: FieldDef, value: string, undo?: string) =>
     update((p) =>
       // What is written here rests on what was carried in, as it reads now.
       section.fields.reduce((q, f) => {
         const source = f.type === 'carried' && single(q, f.from.kind)
         return source ? link(q, item.id, f.id, source.id, f.from.field) : q
       }, setValue(p, item.id, field.id, value)),
-    )
+    undo ? { undo } : undefined)
 
   return (
     <div className="form">
-      <Groups fields={section.fields}>{(field) => {
+      <Groups fields={fields}>{(field) => {
         if (field.type !== 'carried') {
-          const value = item.values[field.id] ?? ''
-          const short = rules.notOneWord && /^\S+$/.test(value.trim()) ? rules.notOneWord : undefined
-          return <Field key={field.id} field={field} value={value} problem={short} onChange={(v) => write(field, v)} />
+          const short = rules.notOneWord && /^\S+$/.test(item.values[field.id]?.trim() ?? '') ? rules.notOneWord : undefined
+          return (
+            <Follows key={field.id} depth={field.depth}>
+              <Question field={field} fields={section.fields} values={item.values} objective={objective} problem={{ say: short }} onChange={(v, undo) => write(field, v, undo)} />
+            </Follows>
+          )
         }
         const { from } = field
         const home = ownerOf(pages, { type: 'field', kind: from.kind, field: from.field, label: field.label })
         const review = pending.find((r) => r.link.field === field.id)
         return (
           <div key={field.id} id={`field-${field.id}`} tabIndex={-1} className="field">
-            <p className="field-label">{field.label}</p>
-            <p>
-              {valueOf(project, section.kind, field) || <span className="muted">Not written yet</span>}{' '}
-              {home && <a href={home.href}>Change it in {home.title}</a>}
-            </p>
+            <Carried label={field.label} text={valueOf(project, section.kind, field)} home={home} />
             {review && (
               <ReviewNote
                 review={review}

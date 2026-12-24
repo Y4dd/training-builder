@@ -1,6 +1,6 @@
 import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
 import {
-  addKsa, bareKsa, find, type Item, type KsaType, ksaLabel, ksas, ksasFor, markReviewed, NEEDS_FIRST, OBJECTIVE, outline, type OutlineLine,
+  ABOUT, addKsa, bareKsa, find, type Item, type KsaType, ksaLabel, ksas, ksasFor, markReviewed, NEEDS_FIRST, OBJECTIVE, outline, type OutlineLine,
   type Project, removeItem, REQUIRED_BY, type Review, reviews, sameLink, setValue, unlink,
 } from './model'
 import { Icon, ICONS } from './Icon'
@@ -34,15 +34,17 @@ function ksaReviews(p: Project): Review[] {
 export function mergeKsa(p: Project, keep: string, drop: string): Project {
   const dropped = find(p, drop)
   if (!dropped || !find(p, keep) || keep === drop) return p
-  // One KSA has one objective. A second keeps its link to what is gone, so it is shown, not lost.
-  const spoken = p.items.some((i) => i.links.some((l) => l.field === OBJECTIVE && l.to === keep))
+  // One KSA has one objective, one test and one practice. A second keeps its link to what is gone, so it is shown, not lost.
+  const about = (i: Item, id: string) => i.links.some((l) => (l.field === OBJECTIVE || l.field === ABOUT) && l.to === id)
+  const spoken = new Set(p.items.filter((i) => about(i, keep)).map((i) => i.kind))
   const items = p.items.filter((i) => i.id !== drop).map((i) => {
     const kept = i.id === keep
     const links = (kept ? [...i.links, ...dropped.links] : i.links)
-      .map((l) => (l.to === drop && !(spoken && l.field === OBJECTIVE) ? { ...l, to: keep } : l))
+      .map((l) => (l.to === drop && !(spoken.has(i.kind) && (l.field === OBJECTIVE || l.field === ABOUT)) ? { ...l, to: keep } : l))
       .filter((l) => l.field !== NEEDS_FIRST || l.to !== i.id)
     return {
       ...i,
+      ...(i.parent === drop && { parent: keep }), // the lines of its own task analysis
       values: kept ? { ...dropped.values, ...i.values } : i.values, // a decision made on only one of them stays
       links: links.filter((l, n) => links.findIndex((x) => sameLink(x, l)) === n),
     }
@@ -218,8 +220,10 @@ export function KsaDeriver({ project, update, memory, guidance, after, outlineHr
         <fieldset>
           <legend className="visually-hidden">Type of KSA to add</legend>
           {TYPES.map((t) => (
+            // A mouse goes on to the box to type in. The arrow keys, whose clicks have no detail, stay to choose,
+            // and a finger's press would open the keyboard and move the page.
             <label key={t.type}>
-              <input type="radio" name={`${ids}type`} checked={type === t.type} onChange={() => write({ type: t.type })} />
+              <input type="radio" name={`${ids}type`} checked={type === t.type} onChange={() => write({ type: t.type })} onClick={(e) => e.detail > 0 && !window.matchMedia?.('(pointer: coarse)').matches && field.current?.focus()} />
               <span aria-hidden="true"><Type type={t.type} /></span> {t.one}
             </label>
           ))}

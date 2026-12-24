@@ -39,13 +39,14 @@ The rules that keep it clean:
 
 ## How it fits together
 - `src/model.ts`: the project and every change to it, as pure functions, plus `parseProject`, which checks files.
-- `src/pack.ts`: the types for a course pack. `packs/*/…json` holds the steps, sections, fields, hints and finished-page layout as data. The screens hold only K/S/A and their names, “Know”/“Know how to”, and “Decision”; every other word from a course goes in its pack. Nothing validates a pack yet, so a typo in one shows up as a broken screen.
+- `src/pack.ts`: the types for a course pack. `packs/*/…json` holds the steps, sections, fields, hints and finished-page layout as data. The screens hold only K/S/A and their names, “Know”/“Know how to”, “Decision”, and the plain names of what the app makes (objective, test, practice); every other word from a course goes in its pack. Nothing validates a pack yet, so a typo in one shows up as a broken screen.
 - `src/packs.ts`: loads packs, private first. Packs share step, section and field ids, so a project opens in any of them.
-- `src/App.tsx`: the shell. `SectionBody` maps a section's `type` to its screen: `form`, `outline`, `ksas`, `ksaList`, `relationships`, `prerequisites`, `objectives`.
-- `src/OutlineEditor.tsx`, `src/Ksas.tsx`, `src/HierarchySteps.tsx`, `src/ObjectiveSteps.tsx`, `src/StepDocument.tsx`: the screens. `ReviewNote`, `Field` and `KsaType` are shared. `src/Walker.tsx` is the frame for every section gone through one entry at a time: a map of all entries, with the question docked at its right. Where answers are written at length (objectives), the sides swap: the list at the left, the writing in the wide side. `EntryList` is that map as a list.
+- `src/App.tsx`: the shell. `SectionBody` maps a section's `type` to its screen: `form`, `outline`, `ksas`, `ksaList`, `relationships`, `prerequisites`, `objectives`, `worksheet`, `ksaOutlines`.
+- `src/OutlineEditor.tsx`, `src/Ksas.tsx`, `src/HierarchySteps.tsx`, `src/ObjectiveSteps.tsx`, `src/WorksheetSteps.tsx`, `src/StepDocument.tsx`: the screens. `ReviewNote`, `Field` and `KsaType` are shared. `src/Walker.tsx` is the frame for every section gone through one entry at a time: a map of all entries, with the question docked at its right. Where answers are written at length (objectives, tests, practice, KSA outlines), the sides swap: the list at the left, the writing in the wide side (`walk-wide`). `EntryList` is that map as a list.
 - `src/progress.ts`: how far along each section is, computed from the answers.
 - `src/hierarchy.ts`: what must be learned before what, and the prerequisite decisions. `src/layout.ts` places the boxes and arrows, `src/HierarchyDrawing.tsx` draws them.
 - `src/objectives.ts`: which tasks and KSAs need an objective, reading and writing them, and what is blank in one.
+- `src/worksheets.ts`: tests and practices, which are the same kind of form. Which questions are asked (`when`), what an answer starts from (`keeps`), lists, and what is blank.
 - `src/useProject.ts`, `src/storage.ts`: saving in the browser, undo, other tabs, export.
 
 **A new step** that fits the existing section types is only pack data. A new kind of section needs a type in `pack.ts`, a screen, and a case in `SectionBody` and `settles` (which reviews are answered there). A new kind of item goes in `KINDS`, and `describe` must say what dependents read from it.
@@ -57,7 +58,7 @@ The rules that keep it clean:
 - **A prerequisite decision sits on its item** (`values.entering`), with a link to the item itself so rewording it flags the decision. The T-Pop answers behind the decisions are linked once from the `tpop` item, so one changed answer raises one notice, not one per decision.
 - **The drawing is laid out by the app**, never by hand: prerequisites always sit below one straight line. "Partly" and undecided items stay above it. `hierarchy.test.ts` checks random hierarchies for overlaps.
 - **An objective is its own item**, linked to its task or KSA (`objectiveFor`). It is made on the first edit, not on opening. Its performance starts as the task or KSA reads, without “know”, and is never updated after that. The one for the whole performance is the single item `overall`, filled in as an ordinary form.
-- **Everything above the line needs an objective**, partly known and undecided items too. When an item becomes a prerequisite or a step, its objective is hidden, not removed. When the item is removed, the objective is shown for review until someone removes it.
+- **Everything above the line needs an objective**, partly known and undecided items too. The note on a partly known one is shown above the objective, so changing it flags the objective. When an item becomes a prerequisite or a step, its objective is hidden, not removed. When the item is removed, the objective is shown for review until someone removes it.
 - **The app never puts the objective sentence together.** The parts are above it, and the course's two sentence formats are a hint.
 - **A KSA can be trained in several tasks**, as in the instructor's example, with a note on which part goes where. “N/A” is an answer; an empty field is a blank.
 - **Labels are the form's field names.** The directions the form keeps in brackets after them are hints, so the finished page reads cleanly.
@@ -66,6 +67,7 @@ The rules that keep it clean:
 - **The look is the category standard**, chosen by the user on 2026-12-21 over two bolder themes: light grey menu, white surfaces, Inter. Blue means the current place or the next action, green “done”, amber only “needs review”, grey “already known”. Knowledge, skill and ability have a color each (violet, pink, teal), always with the letter: a tile on the working screens, a colored “K:” in the drawing and on finished pages. Writing tips are ink with an info icon, messages are a dark bar with a warning icon, and “Decision” in the outline is plain ink. The user asked for slightly more color with a meaning on 2026-12-22; which hues was Claude's choice. One primary button per screen, and it is the next piece of work. Colors are tokens in `src/styles.css`. The brief is `.impeccable/surfaces/src-app-tsx.md`.
 - **A walker shows its place once**: the highlighted line. The "Line 2 of 22" menu is for narrow screens, and for drawings, which the keyboard can't reach.
 - **Unique KSAs are one line each**, like the outline. The merge message shows once per set, on the last line, and merging keeps the first. The total is hidden text that takes focus after the last removal.
+- **Choosing K, S or A with a mouse goes on to the text box.** The arrow keys stay on the choice, and touch does too, because opening the keyboard would move the page.
 - **On narrow and touch screens a press changes the KSA line in use only when it ends** (`data-used`), or the page would move under the pointer and lose the click.
 - **An existing KSA is reused by typing it.** The box suggests those of the chosen type, and adding one that exists links it.
 - **Progress is computed**, except “looked at” (`values['looked:…']`), stored when the user moves on from a line or box, because many need nothing. It is saved with `quiet`, so it never takes away an Undo offer.
@@ -73,13 +75,21 @@ The rules that keep it clean:
 - **A walker opens** where it was left, else at the first entry to review or finish. The place and a half-typed KSA are kept in memory only (`Memory`), not in the project.
 - **Reviews and blanks open the exact field, line or box** (`openAt` in `App.tsx`). A finished page lists them beside Print and never blocks printing.
 - **Printed labels stay at 8 points or more**: `printPage` picks a larger page instead of shrinking the drawing.
+- **Tests and practices are one item each per task or KSA**, linked to it (`about`) and made on the first edit. They are flagged when the objective they were written from, the conditions in the test or the KSAs trained within the task change. A renamed task doesn't flag them: its objective already is.
+- **A question is a blank only while it is asked.** Answers on the path not taken are kept, never shown and never counted.
+- **A list is stored as JSON text** in `values`, so files keep one shape. `rowsOf` reads it and treats anything else as empty.
+- **A KSA nobody has placed yet counts as a blank** in the KSA outlines and KSA practice, and opens the question in its test. A task's practice names it too, and doesn't say “None”.
+- **The outline of a KSA trained alone** is lines under the KSA, edited with the same `OutlineEditor` (`root`). They are hidden, not removed, when the KSA goes back into a task.
+- **A finished test or practice starts with what the student gets**, and leaves out an earlier description that was kept as it was.
 - **Output is a web page**, with print to PDF (December 2026). Word export is an optional last phase.
 - **Validation** covers only what the materials state outright and a machine can check. Everything else is a hint.
 - **`hintsFor` is the seam** for any later source of hints.
 - **The port is fixed** (`vite.config.ts`): browsers keep saved work per address, so another port would look like lost work.
+- **A list pasted at the start of a filled line goes above it**, so that line keeps its text and the KSAs linked to it. Pasted in the middle, the text after the caret moves to the last new line, as in any editor. A lone capital like “I. Smith” is kept as an initial unless the letter or numeral next to it starts a line too.
+- **A project without a name goes by its performance** everywhere: the header, the export file and the finished pages (`projectName`).
 - **One project per browser**, replaced only after asking. Undo is offered until the next change, for removals and pasted lists.
 - **Template mistakes** keep the instructor's wording, with a small correction note beside it.
-- When objectives and tests disagree on whether a KSA is trained alone, the tests' answer wins, prefilled from the objective: the practice form points to the tests.
+- When objectives and tests disagree on whether a KSA is trained alone, the tests' answer wins (`trainingOf`), prefilled from the objective: the practice form points to the tests. “Unsure” there starts blank here.
 - A KSA may be partly prerequisite, with a note; it is still trained.
 - Performance analysis leaves out the manager-role sections, which belong to the class role-play.
 
@@ -87,9 +97,9 @@ The rules that keep it clean:
 1. Task analysis and KSAs, end to end. **Built.**
 2. T-Pop, prerequisites and the drawn hierarchy. **Built.** The hierarchy's hints come only from the slides; its assignment instructions are missing.
 3. Performance objectives. **Built.**
-4. Performance tests.
-5. Practice and feedback, with task analyses for KSAs trained alone.
-6. Performance and goal analysis with an interactive HPS diagram. Waits on the missing instruction files and a blank HPS form.
+4. Performance tests. **Built.** No blank form exists, so the field names come from the instructor's filled-in example.
+5. Practice and feedback, with task analyses for KSAs trained alone. **Built.**
+6. Performance and goal analysis with an interactive HPS diagram. The Unit 1 slides give both processes and the HPS questions (added 2026-12-23). There are no assignment instructions, so the slides are the only source. The mockup is .impeccable/mocks/remaining-steps.html, waiting for the user's approval.
 7. Optional: flowchart, Word export.
 
 Later, as more pack data: modeling and instruction, module drafting, tryout, evaluation.

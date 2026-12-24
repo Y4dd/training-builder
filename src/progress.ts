@@ -4,6 +4,7 @@ import { enteringOf, members } from './hierarchy'
 import { childrenOf, ksas, ksasFor, NEEDS_FIRST, outline, setValue, single, type Item, type Project } from './model'
 import { gapsIn, targets } from './objectives'
 import type { Section } from './pack'
+import { asked, isAnswered, ownKsas, sheetGaps, sheetTargets, undecidedKsas } from './worksheets'
 
 export type Count = { done: number; total: number }
 /** The sections gone through one entry at a time. */
@@ -31,7 +32,7 @@ export function progressOf(p: Project, section: Section): Count | null {
   switch (section.type) {
     case 'form': {
       const values = single(p, section.kind)?.values ?? {}
-      return count(section.fields.filter((f) => f.type !== 'carried'), (f) => values[f.id]?.trim())
+      return count(asked(section.fields, values).filter((f) => f.type !== 'carried' && f.type !== 'note'), (f) => isAnswered(f, values[f.id]))
     }
     case 'outline':
       return count(outline(p), (l) => l.item.values.text?.trim())
@@ -46,9 +47,26 @@ export function progressOf(p: Project, section: Section): Count | null {
       const all = targets(p, section.of)
       return { done: all.filter((t) => !gapsIn(p, section, t).length).length, total: nothing ? 1 : all.length }
     }
+    case 'worksheet': {
+      const all = sheetTargets(p, section)
+      return { done: all.filter((t) => !sheetGaps(p, section, t).length).length, total: all.length + (section.kind === 'practice' && section.of === 'ksa' ? undecidedKsas(p).length : 0) || unstarted(p, section.of) }
+    }
+    case 'ksaOutlines': {
+      const all = ownKsas(p)
+      return { done: all.filter((k) => isOutlined(p, k)).length, total: all.length + undecidedKsas(p).length || unstarted(p, 'ksa') }
+    }
     case 'ksaList':
       return null
   }
+}
+
+/** With nothing to work from yet, there is still one thing to do. A KSA counts until it is said where it is trained, because it may need work here. */
+const unstarted = (p: Project, of: 'task' | 'ksa') => ((of === 'task' ? childrenOf(p) : ksas(p)).length ? 0 : 1)
+
+/** Whether a KSA has a task analysis of its own, with no blank line in it. */
+export function isOutlined(p: Project, ksa: Item): boolean {
+  const lines = outline(p, ksa.id)
+  return lines.length > 0 && lines.every((l) => l.item.values.text?.trim())
 }
 
 export const isComplete = (c: Count) => c.done === c.total

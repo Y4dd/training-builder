@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { blankProject, setValue, single } from './model'
 import { sampleProject } from './sample'
 import { BROKEN_KEY, exportFile, KEY, load, save } from './storage'
 
@@ -25,5 +26,7 @@ it('says when it could not save', () => {
 
 it('names the export after the project', () => {
   expect(exportFile({ ...sampleProject('sample'), name: 'My Café: v2!' }).name).toBe('my-café-v2.json')
-  expect(exportFile({ ...sampleProject('sample'), name: '  ' }).name).toBe('training.json')
+  const unnamed = blankProject('sample')
+  expect(exportFile(unnamed).name).toBe('training.json')
+  expect(exportFile(setValue(unnamed, single(unnamed, 'performance')!.id, 'text', 'Fix a flat tire')).name).toBe('fix-a-flat-tire.json')
 })

@@ -166,6 +166,18 @@ it('keeps the text after the caret last, and knows Word’s markers from ordinar
   expect(lines().slice(1, 7)).toEqual(['1.a Wait', '1.b Rinse', '1.c Dry', '1.d Fold', '1.e Stack', '1.f 1.5 cups of fresh'])
 })
 
+it('puts a list pasted at the start of a filled line above it, and leaves that line alone', async () => {
+  const user = setup()
+  const wash = box('Step 1.a')
+  const id = outline(project)[1]!.item.id
+  await user.click(wash)
+  wash.setSelectionRange(0, 0)
+  await user.paste('Rinse\n  Cold water\nDry')
+  expect(lines()).toEqual(['1 Prepare', '1.a Rinse', '1.a.i Cold water', '1.b Dry', '1.c Wash', '1.d Is it dry?', '2 Finish'])
+  expect(outline(project).find((l) => l.item.id === id)!.item.values.text).toBe('Wash')
+  expect(document.activeElement).toBe(box('Step 1.c'))
+})
+
 it('gives each line one Tab stop for its type and buttons', async () => {
   const user = setup()
   await user.click(box('Step 1.a'))

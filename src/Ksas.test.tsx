@@ -40,6 +40,20 @@ it('adds a KSA with Enter, clears the field and stays in it', async () => {
   expect(onThisLine()).toEqual(['K Know kettle parts', 'S Know how to pour'])
 })
 
+it('goes from the type to the text box with a mouse, but not with the arrow keys or a finger', async () => {
+  const user = show(KsaDeriver, lines)
+  const box = document.querySelector('.ksa-entry input')
+  await user.click(screen.getByRole('radio', { name: /Skill/ }))
+  expect(document.activeElement).toBe(box)
+  screen.getByRole('radio', { name: /Skill/ }).focus()
+  await user.keyboard('{ArrowRight}')
+  expect(document.activeElement).toBe(screen.getByRole('radio', { name: /Ability/ }))
+  window.matchMedia = ((query: string) => ({ matches: query === '(pointer: coarse)' })) as never
+  await user.click(screen.getByRole('radio', { name: /Knowledge/ }))
+  Reflect.deleteProperty(window, 'matchMedia')
+  expect(document.activeElement).not.toBe(box)
+})
+
 it('moves between lines, shows what a line sits under and counts KSAs', async () => {
   const user = show(KsaDeriver, withKsa, { place: { id: a.id, at: 0 } })
   expect(screen.getByRole('option', { name: '1 Boil water (1 KSA)' })).toBeTruthy()

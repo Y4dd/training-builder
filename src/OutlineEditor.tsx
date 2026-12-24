@@ -34,8 +34,9 @@ function focusText(id: string, start = Infinity, end = start) {
 /** Focuses the row, not its text, so a touch keyboard doesn't open over the outline and the Undo offer. */
 const focusRow = (id: string) => textBox(id)?.closest('li')?.focus()
 
-export function OutlineEditor({ project, update }: { project: Project; update: Update }) {
-  const lines = outline(project)
+/** The outline of the training, or with `root` the one of a single KSA, which has only steps and decisions. */
+export function OutlineEditor({ project, update, root }: { project: Project; update: Update; root?: string }) {
+  const lines = outline(project, root)
   const addTask = useRef<HTMLButtonElement>(null)
   const [said, setSaid] = useState('')
   // Only the row in use has its buttons: with all of them, every line costs seven stops of the Tab key.
@@ -62,21 +63,28 @@ export function OutlineEditor({ project, update }: { project: Project; update: U
   const shift = (id: string, move: Move, then: () => void) => {
     if (!canMove(id, move)) return setSaid((was) => (was === STUCK ? `${STUCK}\u00a0` : STUCK)) // changed, or it isn't read out again
     change((p) => moveItem(p, id, move), then)
-    setSaid(`Moved to ${outline(moveItem(project, id, move)).find((l) => l.item.id === id)!.path}.`)
+    setSaid(`Moved to ${outline(moveItem(project, id, move), root).find((l) => l.item.id === id)!.path}.`)
   }
 
-  /** A pasted list becomes lines: the first goes into this one, and the rest follow it. */
+  /** A pasted list becomes lines: the first goes into this one, and the rest follow it. At the start of a filled line they all go above it. */
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>, item: Item) => {
     const [first, ...rest] = pastedLines(e.clipboardData.getData('text/plain'))
     if (!first || !rest.length) return
     e.preventDefault()
     const { value, selectionStart, selectionEnd } = e.currentTarget
+    const above = value !== '' && selectionEnd === 0 // so the line keeps its text, and the KSAs linked to it
+    const top = above ? newItem(item.parent ? 'step' : 'task', { text: first.text }, item.parent) : item
     const added: Item[] = []
-    const latest = [item.id] // the last line at each depth, which the next one goes after or inside
+    const latest = [top.id] // the last line at each depth, which the next one goes after or inside
     for (const { depth, text } of rest) {
       const parent = depth ? latest[depth - 1] : item.parent
       added.push(newItem(parent ? 'step' : 'task', { text }, parent))
       latest.splice(depth, Infinity, added.at(-1)!.id)
+    }
+    const label = `Pasted ${added.length + 1} lines`
+    if (above) {
+      const put = (p: Project) => ({ ...p, items: p.items.toSpliced(p.items.findIndex((i) => i.id === item.id), 0, top, ...added) })
+      return change(put, () => focusText(item.id, 0), label)
     }
     const last = added.at(-1)!
     const caret = last.values.text!.length
@@ -93,7 +101,7 @@ export function OutlineEditor({ project, update }: { project: Project; update: U
         return next
       },
       () => focusText(last.id, caret),
-      `Pasted ${added.length + 1} lines`,
+      label,
     )
   }
 
@@ -139,7 +147,7 @@ export function OutlineEditor({ project, update }: { project: Project; update: U
   return (
     <div className="outline-editor">
       {lines.length === 0 ? (
-        <p>Add the first task, press Enter for the next one, then nest steps and decisions under each.</p>
+        <p>{root ? 'Add the first step, press Enter for the next one, then nest sub-steps and decisions under it.' : 'Add the first task, press Enter for the next one, then nest steps and decisions under each.'}</p>
       ) : (
         <p className="outline-help muted">
           <kbd>Enter</kbd> adds a line. <kbd>Alt</kbd> (Option on a Mac) with the arrow keys moves, nests or un-nests it.{' '}
@@ -234,7 +242,7 @@ export function OutlineEditor({ project, update }: { project: Project; update: U
         })}
       </ul>
       <p className="visually-hidden" role="status">{said}</p>
-      <button type="button" ref={addTask} className={lines.length ? 'button' : 'primary'} onClick={() => add()}>Add a task</button>
+      <button type="button" ref={addTask} className={lines.length || root ? 'button' : 'primary'} onClick={() => add(root)}>{root ? 'Add a step' : 'Add a task'}</button>
     </div>
   )
 }

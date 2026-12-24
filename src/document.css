@@ -38,12 +38,26 @@ html:has(.doc-bar) { scroll-padding-top: calc(var(--bar) + 5rem); }
 /* An objective: what it is made of, then the sentence they add up to. */
 .doc-objective { padding-top: 1.25em; margin-top: 1.5em; border-top: 1px solid var(--line); }
 .doc-heading + .doc-objective { margin-top: 0; }
-.doc-objective h4 { margin: 0; color: var(--muted); font-size: 0.875em; font-weight: 600; }
+.doc-objective :is(h3, h4) { margin: 0; color: var(--muted); font-size: 0.875em; font-weight: 600; }
 .doc-for { margin-bottom: 1em; font-size: 1.125em; font-weight: 600; line-height: 1.4; }
 .doc-group { margin-bottom: 1.25em; }
 .doc-group > p { margin-bottom: 0.5em; font-size: 0.875em; font-weight: 600; }
 .doc-group .doc-field { margin: 0 0 0.5em; padding-left: 1em; }
 .doc-group .doc-field dt { font-weight: 500; color: var(--muted); }
+
+/* What the student is given, ahead of the answers that led to it. */
+.doc-lead { margin: 0 0 1.25em; padding: 1em 1.25em; border-left: 3px solid var(--ink); background: var(--canvas); }
+.doc-lead dt { font-size: 0.875em; font-weight: 600; }
+.doc-lead dd { margin: 0; white-space: pre-wrap; }
+.doc-lead dd + dt { margin-top: 1em; }
+.doc-field table { width: 100%; border-collapse: collapse; }
+.doc-field th { color: var(--muted); font-size: 0.875em; font-weight: 500; text-align: start; }
+.doc-field :is(th, td) { padding: 0.35em 0.75em 0.35em 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.doc-field tr:last-child td { border-bottom: 0; }
+.doc-field ol { padding-left: 1.5em; white-space: normal; }
+.doc-steps ol { padding-left: 1.75em; }
+.doc-steps li { margin-top: 0.4em; }
+.doc-open { margin-top: 1.5em; }
 
 .doc-page .doc-outline, .doc-body > .doc-unwritten { margin-block: 1.75em; }
 .doc-outline, .doc-outline ol { padding-left: 1.75em; }
@@ -99,7 +113,11 @@ html:has(.doc-bar) { scroll-padding-top: calc(var(--bar) + 5rem); }
   .doc-task summary::after { display: none; }
   .doc-unwritten { display: block; height: 1.6em; border-bottom: 1px solid #000; }
 
-  .doc-title, .doc-heading, .doc-objective h4, .doc-for, .doc-group > p, .doc-field dt, .doc-task summary { break-after: avoid; }
+  .doc-title, .doc-heading, .doc-objective :is(h3, h4), .doc-for, .doc-group > p, .doc-field dt, .doc-lead dt, .doc-task summary { break-after: avoid; }
+  /* Room held under a heading and taken back, so it moves to the next page unless something fits below it. */
+  .doc-heading { break-inside: avoid; padding-bottom: 11em; margin-bottom: -10.25em; }
+  /* Firefox doesn't keep a title with what follows it, or count orphans, so these stay whole. */
+  .doc-start, .doc-field:not(:has(table, ol)), .doc-field :is(tr, dt), .doc-group > p { break-inside: avoid; }
   .doc-ksas, .doc-outline ol { break-before: avoid; }
   .doc-outline p, .doc-outline summary, .doc-ksas li { break-inside: avoid; }
 }

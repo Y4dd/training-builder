@@ -1,5 +1,5 @@
 // A pack is one course's steps, as data. Wording belongs here, never in components.
-import { ENTERING, NEEDS_FIRST, OBJECTIVE, REQUIRED_BY, single, WITHIN, type Kind, type Project, type Review } from './model'
+import { ENTERING, NEEDS_FIRST, OBJECTIVE, OUTLINED, REQUIRED_BY, single, WITHIN, type Kind, type Project, type Review } from './model'
 
 /** Guidance shown beside a field or section. `source` says where the course materials state it. */
 export type Hint = { text: string; source: string }
@@ -7,11 +7,26 @@ export type Hint = { text: string; source: string }
 /** Something the course says about how an answer starts. `unless` is text that makes it fine. */
 export type Check = { starts: string[]; unless?: string; say: string }
 
-/** Neighbors with the same `group` sit under it as a heading. `na` is the answer for a field that doesn't apply. */
-type FieldBase = { id: string; label: string; hints?: Hint[]; group?: string; na?: string; checks?: Check[] }
+/**
+ * Neighbors with the same `group` sit under it as a heading. `na` is the answer for a field that doesn't apply.
+ * A field with `when` is only asked for those answers to other fields, and `depth` is how far under them it sits.
+ * A hint without a source comes from the form the section is made from.
+ */
+type FieldBase = {
+  id: string; label: string; hints?: FieldHint[]; group?: string; na?: string; checks?: Check[]
+  when?: Record<string, string[]>; depth?: number
+}
+type FieldHint = { text: string; source?: string }
 export type FieldDef = FieldBase &
   (
-    | { type: 'text' | 'longtext' }
+    // `keeps` is an earlier field whose text this one starts from. `aid` shows fields of the objective as a hint.
+    | { type: 'text' | 'longtext'; keeps?: string; aid?: { say: string; fields: string[] } }
+    | { type: 'choice'; options: { id: string; label: string }[]; stack?: boolean }
+    // Rows of one or two columns. `order` lets them be moved, and `atLeast` says how many are needed, `{n}`: the most lines in one row of the list `of`.
+    | { type: 'list'; columns: string[]; add: string; order?: boolean; atLeast?: { of: string; say: string } }
+    | { type: 'note'; open?: string } // where a path ends. `open` is the text of a link to the objective
+    | { type: 'needed' } // the tasks that need this KSA, worked out
+    | { type: 'tasks' } // which tasks a KSA is trained within
     | { type: 'carried'; from: { kind: Kind; field: string } } // written in an earlier step, only shown here
   )
 
@@ -30,6 +45,13 @@ export type Section = SectionBase &
     | { type: 'prerequisites'; question: string; yes: string; partly: string; no: string; note: string; labels: LineLabels }
     // One objective for each task, or each KSA, that will be trained. Its fields include `performance` and `text`.
     | { type: 'objectives'; of: 'task' | 'ksa'; noun: string; fields: FieldDef[]; empty: string; partly: string; undecided: string; training?: TrainingDef }
+    // A test or a practice for each task, or each KSA. `objectives` is the section they are written from.
+    | {
+        type: 'worksheet'; kind: 'test' | 'practice'; of: 'task' | 'ksa'; noun: string; objectives: string; objective: string
+        fields: FieldDef[]; empty: string; undecided?: string; taught?: string; lines?: string
+      }
+    // A task analysis for each KSA that is trained by itself.
+    | { type: 'ksaOutlines'; objectives: string; objective: string; label: string; help: string; empty: string; undecided?: string }
   )
 
 /** Whether a KSA is trained by itself. `split` asks which part goes where, and `before` lists the other tasks that need it. */
@@ -49,7 +71,12 @@ export type DocPart =
   | { type: 'fields'; section: string } // every field of one of this step's form sections
   | { type: 'outline'; ksas: boolean }
   | { type: 'objectives'; section: string } // every objective of one of this step's sections
+  | { type: 'worksheet'; section: string; noun: string; lead: Lead[]; units?: { own: string; within: string } } // every test or practice of a section, or the form that is one
+  | { type: 'ksaOutlines'; section: string; noun: string }
   | { type: 'hierarchy'; line?: LineLabels } // the drawing, with or without the prerequisite line
+
+/** What each test or practice starts with: the first of these fields that is written. */
+export type Lead = { label: string; fields: string[] }
 
 export type StepDef = {
   id: string
@@ -62,7 +89,7 @@ export type StepDef = {
 export type Pack = { id: string; title: string; steps: StepDef[] }
 
 /** The one way the app reads hints, so another source of hints could be added here later. */
-export function hintsFor(def: { hints?: Hint[] }): Hint[] {
+export function hintsFor<T extends FieldHint>(def: { hints?: T[] }): T[] {
   return def.hints ?? []
 }
 
@@ -105,7 +132,11 @@ export function settles(section: Section, { item, link }: Review): boolean {
       return link.field === NEEDS_FIRST
     case 'prerequisites':
       return link.field === ENTERING
+    case 'worksheet':
+      return item.kind === section.kind && item.values.of === section.of
+    case 'ksaOutlines':
+      return link.field === OUTLINED
     case 'objectives':
-      return item.values.of === section.of && (link.field === OBJECTIVE || link.field === WITHIN)
+      return item.kind === 'objective' && item.values.of === section.of && (link.field === OBJECTIVE || link.field === WITHIN)
   }
 }

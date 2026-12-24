@@ -647,6 +647,1931 @@
           }
         ]
       }
+    },
+    {
+      "id": "tests",
+      "title": "Tests",
+      "summary": "Check that learners can do what each objective says.",
+      "sections": [
+        {
+          "id": "course",
+          "title": "Test of the whole",
+          "type": "form",
+          "kind": "courseTest",
+          "intro": "How will you know they can do all of it?",
+          "hints": [
+            {
+              "text": "Test the real thing, or as close to it as you can get.",
+              "source": "Sample pack"
+            }
+          ],
+          "fields": [
+            {
+              "id": "objective",
+              "label": "The objective",
+              "type": "carried",
+              "from": {
+                "kind": "overall",
+                "field": "text"
+              }
+            },
+            {
+              "id": "item",
+              "label": "Ask them to do it, in one line",
+              "hints": [
+                {
+                  "text": "Leave the situation out for now.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext"
+            },
+            {
+              "id": "conditions",
+              "label": "What is the same every time?",
+              "type": "longtext",
+              "aid": {
+                "say": "From the objective:",
+                "fields": [
+                  "environment",
+                  "materials"
+                ]
+              }
+            },
+            {
+              "id": "student",
+              "label": "The test, as they will read it",
+              "hints": [
+                {
+                  "text": "Talk to the learner, and say what they will be given.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext"
+            },
+            {
+              "id": "addressed",
+              "label": "Does the test cover every situation in the objective?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "chance",
+              "label": "Could someone pass by luck?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ],
+              "when": {
+                "addressed": [
+                  "yes"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "validation",
+              "label": "Add a second test that luck would not pass",
+              "type": "longtext",
+              "when": {
+                "addressed": [
+                  "yes"
+                ],
+                "chance": [
+                  "yes"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "complete",
+              "label": "This test is ready.",
+              "type": "note",
+              "when": {
+                "addressed": [
+                  "yes"
+                ],
+                "chance": [
+                  "no"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "varying",
+              "label": "What changes from one time to the next?",
+              "hints": [
+                {
+                  "text": "Put each way it can be on its own line.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "list",
+              "columns": [
+                "What changes",
+                "Ways it can be"
+              ],
+              "add": "Add something that changes",
+              "when": {
+                "addressed": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "variationItems",
+              "label": "Write more tests that cover a mix of these",
+              "type": "list",
+              "columns": [
+                "Another test"
+              ],
+              "add": "Add another test",
+              "when": {
+                "addressed": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            }
+          ]
+        },
+        {
+          "id": "unitTests",
+          "title": "Test for each task",
+          "type": "worksheet",
+          "kind": "test",
+          "of": "task",
+          "noun": "Test",
+          "objectives": "tasks",
+          "objective": "The objective",
+          "intro": "Write one test for every task you will teach.",
+          "hints": [
+            {
+              "text": "Test the real thing, or as close to it as you can get.",
+              "source": "Sample pack"
+            }
+          ],
+          "fields": [
+            {
+              "id": "item",
+              "label": "Ask them to do it, in one line",
+              "hints": [
+                {
+                  "text": "Leave the situation out for now.",
+                  "source": "Sample pack"
+                },
+                {
+                  "text": "If nobody can see it happen, ask for the action that shows it.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext"
+            },
+            {
+              "id": "conditions",
+              "label": "What is the same every time?",
+              "type": "longtext",
+              "aid": {
+                "say": "From the objective:",
+                "fields": [
+                  "environment",
+                  "materials"
+                ]
+              }
+            },
+            {
+              "id": "student",
+              "label": "The test, as they will read it",
+              "hints": [
+                {
+                  "text": "Talk to the learner, and say what they will be given.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext"
+            },
+            {
+              "id": "evaluates",
+              "label": "If you can only see a sign of it, does the test make you sure?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                },
+                {
+                  "id": "na",
+                  "label": "N/A"
+                }
+              ]
+            },
+            {
+              "id": "better",
+              "label": "Would another sign be better?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                },
+                {
+                  "id": "partly",
+                  "label": "Partly"
+                }
+              ],
+              "when": {
+                "evaluates": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "rewrite",
+              "label": "The test again, with that sign",
+              "type": "longtext",
+              "when": {
+                "evaluates": [
+                  "no"
+                ],
+                "better": [
+                  "yes",
+                  "partly"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "more",
+              "label": "Would more tests make you sure?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ],
+              "when": {
+                "evaluates": [
+                  "no"
+                ],
+                "better": [
+                  "no",
+                  "partly"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "moreItems",
+              "label": "Write the other tests",
+              "type": "list",
+              "columns": [
+                "Another test"
+              ],
+              "add": "Add another test",
+              "when": {
+                "evaluates": [
+                  "no"
+                ],
+                "better": [
+                  "no",
+                  "partly"
+                ],
+                "more": [
+                  "yes"
+                ]
+              },
+              "depth": 3
+            },
+            {
+              "id": "startOver",
+              "label": "Then the objective needs another look first.",
+              "type": "note",
+              "open": "Open the objective",
+              "when": {
+                "evaluates": [
+                  "no"
+                ],
+                "better": [
+                  "no",
+                  "partly"
+                ],
+                "more": [
+                  "no"
+                ]
+              },
+              "depth": 3
+            },
+            {
+              "id": "addressed",
+              "label": "Does the test cover every situation in the objective?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "chance",
+              "label": "Could someone pass by luck?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ],
+              "when": {
+                "addressed": [
+                  "yes"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "validation",
+              "label": "Add a second test that luck would not pass",
+              "type": "longtext",
+              "when": {
+                "addressed": [
+                  "yes"
+                ],
+                "chance": [
+                  "yes"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "complete",
+              "label": "This test is ready.",
+              "type": "note",
+              "when": {
+                "addressed": [
+                  "yes"
+                ],
+                "chance": [
+                  "no"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "varying",
+              "label": "What changes from one time to the next?",
+              "hints": [
+                {
+                  "text": "Put each way it can be on its own line.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "list",
+              "columns": [
+                "What changes",
+                "Ways it can be"
+              ],
+              "add": "Add something that changes",
+              "when": {
+                "addressed": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "variationItems",
+              "label": "Write more tests that cover a mix of these",
+              "type": "list",
+              "columns": [
+                "Another test"
+              ],
+              "add": "Add another test",
+              "when": {
+                "addressed": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            }
+          ],
+          "empty": "Learners bring every task with them, so there is nothing to write here."
+        },
+        {
+          "id": "ksaTests",
+          "title": "Test for each KSA",
+          "type": "worksheet",
+          "kind": "test",
+          "of": "ksa",
+          "noun": "Test",
+          "objectives": "ksas",
+          "objective": "The objective",
+          "intro": "Write one test for every KSA you will teach, and settle where you will teach it.",
+          "hints": [
+            {
+              "text": "Test the real thing, or as close to it as you can get.",
+              "source": "Sample pack"
+            }
+          ],
+          "fields": [
+            {
+              "id": "item",
+              "label": "Ask them to do it, in one line",
+              "hints": [
+                {
+                  "text": "Leave the situation out for now.",
+                  "source": "Sample pack"
+                },
+                {
+                  "text": "If nobody can see it happen, ask for the action that shows it.",
+                  "source": "Sample pack"
+                },
+                {
+                  "text": "Test what they know in writing or out loud.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext"
+            },
+            {
+              "id": "conditions",
+              "label": "What is the same every time?",
+              "type": "longtext",
+              "aid": {
+                "say": "From the objective:",
+                "fields": [
+                  "environment",
+                  "materials"
+                ]
+              }
+            },
+            {
+              "id": "student",
+              "label": "The test, as they will read it",
+              "hints": [
+                {
+                  "text": "Talk to the learner, and say what they will be given.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext"
+            },
+            {
+              "id": "evaluates",
+              "label": "If you can only see a sign of it, does the test make you sure?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                },
+                {
+                  "id": "na",
+                  "label": "N/A"
+                }
+              ]
+            },
+            {
+              "id": "better",
+              "label": "Would another sign be better?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                },
+                {
+                  "id": "partly",
+                  "label": "Partly"
+                }
+              ],
+              "when": {
+                "evaluates": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "rewrite",
+              "label": "The test again, with that sign",
+              "type": "longtext",
+              "when": {
+                "evaluates": [
+                  "no"
+                ],
+                "better": [
+                  "yes",
+                  "partly"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "more",
+              "label": "Would more tests make you sure?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ],
+              "when": {
+                "evaluates": [
+                  "no"
+                ],
+                "better": [
+                  "no",
+                  "partly"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "moreItems",
+              "label": "Write the other tests",
+              "type": "list",
+              "columns": [
+                "Another test"
+              ],
+              "add": "Add another test",
+              "when": {
+                "evaluates": [
+                  "no"
+                ],
+                "better": [
+                  "no",
+                  "partly"
+                ],
+                "more": [
+                  "yes"
+                ]
+              },
+              "depth": 3
+            },
+            {
+              "id": "startOver",
+              "label": "Then the objective needs another look first.",
+              "type": "note",
+              "open": "Open the objective",
+              "when": {
+                "evaluates": [
+                  "no"
+                ],
+                "better": [
+                  "no",
+                  "partly"
+                ],
+                "more": [
+                  "no"
+                ]
+              },
+              "depth": 3
+            },
+            {
+              "id": "addressed",
+              "label": "Does the test cover every situation in the objective?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "chance",
+              "label": "Could someone pass by luck?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ],
+              "when": {
+                "addressed": [
+                  "yes"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "validation",
+              "label": "Add a second test that luck would not pass",
+              "type": "longtext",
+              "when": {
+                "addressed": [
+                  "yes"
+                ],
+                "chance": [
+                  "yes"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "complete",
+              "label": "This test is ready.",
+              "type": "note",
+              "when": {
+                "addressed": [
+                  "yes"
+                ],
+                "chance": [
+                  "no"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "varying",
+              "label": "What changes from one time to the next?",
+              "hints": [
+                {
+                  "text": "Put each way it can be on its own line.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "list",
+              "columns": [
+                "What changes",
+                "Ways it can be"
+              ],
+              "add": "Add something that changes",
+              "when": {
+                "addressed": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "variationItems",
+              "label": "Write more tests that cover a mix of these",
+              "type": "list",
+              "columns": [
+                "Another test"
+              ],
+              "add": "Add another test",
+              "when": {
+                "addressed": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "required",
+              "label": "Tasks that need it",
+              "type": "needed"
+            },
+            {
+              "id": "train",
+              "label": "Where will you teach it?",
+              "hints": [
+                {
+                  "text": "This starts as you answered it in the objective.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "choice",
+              "stack": true,
+              "options": [
+                {
+                  "id": "own",
+                  "label": "By itself"
+                },
+                {
+                  "id": "within",
+                  "label": "Inside a task"
+                }
+              ]
+            },
+            {
+              "id": "why",
+              "label": "Why by itself?",
+              "type": "longtext",
+              "when": {
+                "train": [
+                  "own"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "sense",
+              "label": "Is one task a better place for it than another?",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ],
+              "when": {
+                "train": [
+                  "within"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "which",
+              "label": "Which one, and why?",
+              "type": "longtext",
+              "when": {
+                "train": [
+                  "within"
+                ],
+                "sense": [
+                  "yes"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "tasks",
+              "label": "Inside which tasks?",
+              "type": "tasks",
+              "when": {
+                "train": [
+                  "within"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "ownResult",
+              "label": "It gets a unit of its own, with this test at the end.",
+              "type": "note",
+              "when": {
+                "train": [
+                  "own"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "withinResult",
+              "label": "It is tested during the task.",
+              "type": "note",
+              "when": {
+                "train": [
+                  "within"
+                ]
+              },
+              "depth": 1
+            }
+          ],
+          "empty": "Learners bring every KSA with them, so there is nothing to write here."
+        }
+      ],
+      "document": {
+        "title": "Tests",
+        "parts": [
+          {
+            "type": "heading",
+            "text": "The whole performance"
+          },
+          {
+            "type": "worksheet",
+            "section": "course",
+            "noun": "",
+            "lead": [
+              {
+                "label": "Test",
+                "fields": [
+                  "rewrite",
+                  "student"
+                ]
+              },
+              {
+                "label": "Another test",
+                "fields": [
+                  "moreItems"
+                ]
+              },
+              {
+                "label": "Second test",
+                "fields": [
+                  "validation"
+                ]
+              },
+              {
+                "label": "Test in another situation",
+                "fields": [
+                  "variationItems"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "text": "Tasks"
+          },
+          {
+            "type": "worksheet",
+            "section": "unitTests",
+            "noun": "Test",
+            "lead": [
+              {
+                "label": "Test",
+                "fields": [
+                  "rewrite",
+                  "student"
+                ]
+              },
+              {
+                "label": "Another test",
+                "fields": [
+                  "moreItems"
+                ]
+              },
+              {
+                "label": "Second test",
+                "fields": [
+                  "validation"
+                ]
+              },
+              {
+                "label": "Test in another situation",
+                "fields": [
+                  "variationItems"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "text": "KSAs"
+          },
+          {
+            "type": "worksheet",
+            "section": "ksaTests",
+            "noun": "KSA test",
+            "lead": [
+              {
+                "label": "Test",
+                "fields": [
+                  "rewrite",
+                  "student"
+                ]
+              },
+              {
+                "label": "Another test",
+                "fields": [
+                  "moreItems"
+                ]
+              },
+              {
+                "label": "Second test",
+                "fields": [
+                  "validation"
+                ]
+              },
+              {
+                "label": "Test in another situation",
+                "fields": [
+                  "variationItems"
+                ]
+              }
+            ],
+            "units": {
+              "own": "by itself",
+              "within": "inside a task"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ksa-analyses",
+      "title": "KSA steps",
+      "summary": "List the steps of each KSA you teach by itself.",
+      "sections": [
+        {
+          "id": "outlines",
+          "title": "Steps of each KSA",
+          "type": "ksaOutlines",
+          "objectives": "ksas",
+          "objective": "The objective",
+          "intro": "Only the KSAs you teach by themselves.",
+          "hints": [
+            {
+              "text": "Write what they do, not how they will learn it.",
+              "source": "Sample pack"
+            }
+          ],
+          "label": "Steps",
+          "help": "List the steps and decisions, in order.",
+          "empty": "You are not teaching any KSA by itself, so there is nothing to write here.",
+          "undecided": "You have not said yet where you will teach these:"
+        }
+      ],
+      "document": {
+        "title": "KSA steps",
+        "parts": [
+          {
+            "type": "ksaOutlines",
+            "section": "outlines",
+            "noun": "KSA"
+          }
+        ]
+      }
+    },
+    {
+      "id": "practice",
+      "title": "Practice",
+      "summary": "Get learners ready for the tests.",
+      "sections": [
+        {
+          "id": "taskPractice",
+          "title": "Practice for each task",
+          "type": "worksheet",
+          "kind": "practice",
+          "of": "task",
+          "noun": "Practice",
+          "objectives": "tasks",
+          "objective": "The objective",
+          "intro": "Plan how learners will practice every task.",
+          "hints": [
+            {
+              "text": "Practice should end up looking like the test.",
+              "source": "Sample pack"
+            }
+          ],
+          "fields": [
+            {
+              "id": "whole",
+              "label": "Once you have shown them, could they try the whole task straight away?",
+              "group": "Doing it",
+              "hints": [
+                {
+                  "text": "Think of the easiest situation.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "once",
+              "label": "Would they get it right within one exercise?",
+              "group": "Doing it",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ],
+              "when": {
+                "whole": [
+                  "yes"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "practice1",
+              "label": "How will they practice the whole task?",
+              "group": "Doing it",
+              "hints": [
+                {
+                  "text": "Say what happens, where, and with what.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext",
+              "when": {
+                "whole": [
+                  "yes"
+                ],
+                "once": [
+                  "yes"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "hard",
+              "label": "Which parts will they get wrong at first?",
+              "group": "Doing it",
+              "hints": [
+                {
+                  "text": "Put each easier version on its own line, easiest first.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "list",
+              "columns": [
+                "Part",
+                "Easier versions"
+              ],
+              "add": "Add a part",
+              "when": {
+                "whole": [
+                  "yes"
+                ],
+                "once": [
+                  "no"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "approximations",
+              "label": "Easier versions of the whole task",
+              "group": "Doing it",
+              "type": "list",
+              "columns": [
+                "Easier version"
+              ],
+              "add": "Add a version",
+              "atLeast": {
+                "of": "hard",
+                "say": "Write at least {n}, the most you have for one part above."
+              },
+              "when": {
+                "whole": [
+                  "yes"
+                ],
+                "once": [
+                  "no"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "practice1",
+              "label": "How will they practice each version?",
+              "group": "Doing it",
+              "hints": [
+                {
+                  "text": "Say what happens, where, and with what.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext",
+              "when": {
+                "whole": [
+                  "yes"
+                ],
+                "once": [
+                  "no"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "chain",
+              "label": "Which end will they start from?",
+              "group": "Doing it",
+              "type": "choice",
+              "stack": true,
+              "options": [
+                {
+                  "id": "back",
+                  "label": "The last step, adding earlier ones"
+                },
+                {
+                  "id": "forward",
+                  "label": "The first step, adding later ones"
+                }
+              ],
+              "when": {
+                "whole": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "rounds",
+              "label": "What do they do in each round?",
+              "group": "Doing it",
+              "type": "list",
+              "columns": [
+                "Round"
+              ],
+              "add": "Add a round",
+              "when": {
+                "whole": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "practice1",
+              "label": "How will they practice each round?",
+              "group": "Doing it",
+              "hints": [
+                {
+                  "text": "Say what happens, where, and with what.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext",
+              "when": {
+                "whole": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "varying",
+              "label": "What changes from one time to the next, easiest first",
+              "group": "The situation",
+              "hints": [
+                {
+                  "text": "This starts as you wrote it in the test. Put it in order.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "list",
+              "order": true,
+              "na": "N/A",
+              "columns": [
+                "What changes",
+                "Ways it can be, easiest first"
+              ],
+              "add": "Add something that changes"
+            },
+            {
+              "id": "practice2",
+              "label": "The practice so far, brought up to date",
+              "group": "The situation",
+              "hints": [
+                {
+                  "text": "Say when each new situation comes in.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext",
+              "keeps": "practice1"
+            },
+            {
+              "id": "adequacy",
+              "label": "Will they know by themselves whether it went well?",
+              "group": "Feedback",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "all",
+                  "label": "Yes, every time"
+                },
+                {
+                  "id": "some",
+                  "label": "Yes, some of the time"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "adequacyWhy",
+              "label": "Why do you think so?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "adequacy": [
+                  "all",
+                  "some"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "adequacyHow",
+              "label": "Who or what will tell them whether it went well, and when?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "adequacy": [
+                  "some",
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "diagnostic",
+              "label": "If it did not, will they know what went wrong?",
+              "group": "Feedback",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "all",
+                  "label": "Yes, every time"
+                },
+                {
+                  "id": "some",
+                  "label": "Yes, some of the time"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "diagnosticWhy",
+              "label": "Why do you think so?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "diagnostic": [
+                  "all",
+                  "some"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "diagnosticHow",
+              "label": "Who or what will tell them what went wrong, and when?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "diagnostic": [
+                  "some",
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "corrective",
+              "label": "Will they know how to fix it?",
+              "group": "Feedback",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "all",
+                  "label": "Yes, every time"
+                },
+                {
+                  "id": "some",
+                  "label": "Yes, some of the time"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "correctiveWhy",
+              "label": "Why do you think so?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "corrective": [
+                  "all",
+                  "some"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "correctiveHow",
+              "label": "Who or what will show them how to fix it, and when?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "corrective": [
+                  "some",
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "practice3",
+              "label": "The practice so far, brought up to date",
+              "group": "Feedback",
+              "hints": [
+                {
+                  "text": "Say who gives the feedback in each exercise.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext",
+              "keeps": "practice2"
+            },
+            {
+              "id": "criteria",
+              "label": "If they finish every exercise, will they pass the test?",
+              "group": "Ready for the test",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "complete",
+              "label": "This practice is ready.",
+              "group": "Ready for the test",
+              "type": "note",
+              "when": {
+                "criteria": [
+                  "yes"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "practice4",
+              "label": "Change the practice until they would",
+              "group": "Ready for the test",
+              "type": "longtext",
+              "keeps": "practice3",
+              "when": {
+                "criteria": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            }
+          ],
+          "empty": "Learners bring every task with them, so there is nothing to write here.",
+          "taught": "KSAs you teach inside this task",
+          "undecided": "You have not said yet where you will teach these:",
+          "lines": "Steps of this task"
+        },
+        {
+          "id": "ksaPractice",
+          "title": "Practice for each KSA",
+          "type": "worksheet",
+          "kind": "practice",
+          "of": "ksa",
+          "noun": "Practice",
+          "objectives": "ksas",
+          "objective": "The objective",
+          "intro": "Only the KSAs you teach by themselves.",
+          "hints": [
+            {
+              "text": "Practice should end up looking like the test.",
+              "source": "Sample pack"
+            }
+          ],
+          "fields": [
+            {
+              "id": "whole",
+              "label": "Once you have shown them, could they try the whole KSA straight away?",
+              "group": "Doing it",
+              "hints": [
+                {
+                  "text": "Think of the easiest situation.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "once",
+              "label": "Would they get it right within one exercise?",
+              "group": "Doing it",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ],
+              "when": {
+                "whole": [
+                  "yes"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "practice1",
+              "label": "How will they practice the whole KSA?",
+              "group": "Doing it",
+              "hints": [
+                {
+                  "text": "Say what happens, where, and with what.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext",
+              "when": {
+                "whole": [
+                  "yes"
+                ],
+                "once": [
+                  "yes"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "hard",
+              "label": "Which parts will they get wrong at first?",
+              "group": "Doing it",
+              "hints": [
+                {
+                  "text": "Put each easier version on its own line, easiest first.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "list",
+              "columns": [
+                "Part",
+                "Easier versions"
+              ],
+              "add": "Add a part",
+              "when": {
+                "whole": [
+                  "yes"
+                ],
+                "once": [
+                  "no"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "approximations",
+              "label": "Easier versions of the whole KSA",
+              "group": "Doing it",
+              "type": "list",
+              "columns": [
+                "Easier version"
+              ],
+              "add": "Add a version",
+              "atLeast": {
+                "of": "hard",
+                "say": "Write at least {n}, the most you have for one part above."
+              },
+              "when": {
+                "whole": [
+                  "yes"
+                ],
+                "once": [
+                  "no"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "practice1",
+              "label": "How will they practice each version?",
+              "group": "Doing it",
+              "hints": [
+                {
+                  "text": "Say what happens, where, and with what.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext",
+              "when": {
+                "whole": [
+                  "yes"
+                ],
+                "once": [
+                  "no"
+                ]
+              },
+              "depth": 2
+            },
+            {
+              "id": "chain",
+              "label": "Which end will they start from?",
+              "group": "Doing it",
+              "type": "choice",
+              "stack": true,
+              "options": [
+                {
+                  "id": "back",
+                  "label": "The last step, adding earlier ones"
+                },
+                {
+                  "id": "forward",
+                  "label": "The first step, adding later ones"
+                }
+              ],
+              "when": {
+                "whole": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "rounds",
+              "label": "What do they do in each round?",
+              "group": "Doing it",
+              "type": "list",
+              "columns": [
+                "Round"
+              ],
+              "add": "Add a round",
+              "when": {
+                "whole": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "practice1",
+              "label": "How will they practice each round?",
+              "group": "Doing it",
+              "hints": [
+                {
+                  "text": "Say what happens, where, and with what.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext",
+              "when": {
+                "whole": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "varying",
+              "label": "What changes from one time to the next, easiest first",
+              "group": "The situation",
+              "hints": [
+                {
+                  "text": "This starts as you wrote it in the test. Put it in order.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "list",
+              "order": true,
+              "na": "N/A",
+              "columns": [
+                "What changes",
+                "Ways it can be, easiest first"
+              ],
+              "add": "Add something that changes"
+            },
+            {
+              "id": "practice2",
+              "label": "The practice so far, brought up to date",
+              "group": "The situation",
+              "hints": [
+                {
+                  "text": "Say when each new situation comes in.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext",
+              "keeps": "practice1"
+            },
+            {
+              "id": "adequacy",
+              "label": "Will they know by themselves whether it went well?",
+              "group": "Feedback",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "all",
+                  "label": "Yes, every time"
+                },
+                {
+                  "id": "some",
+                  "label": "Yes, some of the time"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "adequacyWhy",
+              "label": "Why do you think so?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "adequacy": [
+                  "all",
+                  "some"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "adequacyHow",
+              "label": "Who or what will tell them whether it went well, and when?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "adequacy": [
+                  "some",
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "diagnostic",
+              "label": "If it did not, will they know what went wrong?",
+              "group": "Feedback",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "all",
+                  "label": "Yes, every time"
+                },
+                {
+                  "id": "some",
+                  "label": "Yes, some of the time"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "diagnosticWhy",
+              "label": "Why do you think so?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "diagnostic": [
+                  "all",
+                  "some"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "diagnosticHow",
+              "label": "Who or what will tell them what went wrong, and when?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "diagnostic": [
+                  "some",
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "corrective",
+              "label": "Will they know how to fix it?",
+              "group": "Feedback",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "all",
+                  "label": "Yes, every time"
+                },
+                {
+                  "id": "some",
+                  "label": "Yes, some of the time"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "correctiveWhy",
+              "label": "Why do you think so?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "corrective": [
+                  "all",
+                  "some"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "correctiveHow",
+              "label": "Who or what will show them how to fix it, and when?",
+              "group": "Feedback",
+              "type": "longtext",
+              "when": {
+                "corrective": [
+                  "some",
+                  "no"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "practice3",
+              "label": "The practice so far, brought up to date",
+              "group": "Feedback",
+              "hints": [
+                {
+                  "text": "Say who gives the feedback in each exercise.",
+                  "source": "Sample pack"
+                }
+              ],
+              "type": "longtext",
+              "keeps": "practice2"
+            },
+            {
+              "id": "criteria",
+              "label": "If they finish every exercise, will they pass the test?",
+              "group": "Ready for the test",
+              "type": "choice",
+              "options": [
+                {
+                  "id": "yes",
+                  "label": "Yes"
+                },
+                {
+                  "id": "no",
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "id": "complete",
+              "label": "This practice is ready.",
+              "group": "Ready for the test",
+              "type": "note",
+              "when": {
+                "criteria": [
+                  "yes"
+                ]
+              },
+              "depth": 1
+            },
+            {
+              "id": "practice4",
+              "label": "Change the practice until they would",
+              "group": "Ready for the test",
+              "type": "longtext",
+              "keeps": "practice3",
+              "when": {
+                "criteria": [
+                  "no"
+                ]
+              },
+              "depth": 1
+            }
+          ],
+          "empty": "You are not teaching any KSA by itself, so there is nothing to write here.",
+          "undecided": "You have not said yet where you will teach these:",
+          "lines": "Steps of this KSA"
+        }
+      ],
+      "document": {
+        "title": "Practice",
+        "parts": [
+          {
+            "type": "heading",
+            "text": "Tasks"
+          },
+          {
+            "type": "worksheet",
+            "section": "taskPractice",
+            "noun": "Task",
+            "lead": [
+              {
+                "label": "The practice",
+                "fields": [
+                  "practice4",
+                  "practice3",
+                  "practice2",
+                  "practice1"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "text": "KSAs"
+          },
+          {
+            "type": "worksheet",
+            "section": "ksaPractice",
+            "noun": "KSA",
+            "lead": [
+              {
+                "label": "The practice",
+                "fields": [
+                  "practice4",
+                  "practice3",
+                  "practice2",
+                  "practice1"
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

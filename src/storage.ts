@@ -1,4 +1,4 @@
-import { parseProject, type Project } from './model'
+import { projectName, parseProject, type Project } from './model'
 
 export const KEY = 'training-builder:project'
 export const BROKEN_KEY = `${KEY}:broken`
@@ -30,6 +30,6 @@ export function save(project: Project): string | null {
 }
 
 export function exportFile(project: Project): { name: string; text: string } {
-  const slug = project.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')
+  const slug = projectName(project).slice(0, 80).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')
   return { name: `${slug || 'training'}.json`, text: JSON.stringify(project, null, 2) }
 }

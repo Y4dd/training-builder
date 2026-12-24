@@ -89,9 +89,9 @@ export function Objectives({ section, project, update, source, memory, guidance,
       {orphans}
       {pending.filter((r) => r.item === objectiveOf(project, item.id)).map((r) => (
         <ReviewNote
-          key={r.link.field + r.link.to}
+          key={r.link.field + r.link.to + r.link.part}
           review={r}
-          subject={r.link.field === OBJECTIVE ? `When you wrote this objective, the ${section.of === 'task' ? 'task' : 'KSA'}` : 'A task chosen below'}
+          subject={r.link.field !== OBJECTIVE ? 'A task chosen below' : `When you wrote this objective, the ${r.link.part ? 'note on what still needs training' : section.of === 'task' ? 'task' : 'KSA'}`}
           gone={`“${r.was}” was chosen below, and is no longer one of the tasks here.`}
           about={nameOf(item)}
           onDone={() => {

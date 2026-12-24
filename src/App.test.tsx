@@ -279,6 +279,21 @@ it('keeps progress made since a paste when the paste is undone, and returns to i
   expect(saved().items.find((i) => i.id === a!.id)!.values['looked:ksas']).toBe('yes')
 })
 
+it('undoes a list pasted above a line, and stays on that line', async () => {
+  const user = userEvent.setup()
+  save(addItem(blankProject('sample'), newItem('task', { text: 'Pour' })))
+  location.hash = '#/task-analysis/outline'
+  render(<App />)
+  const pour = main().getByLabelText('Task 1') as HTMLTextAreaElement
+  await user.click(pour)
+  pour.setSelectionRange(0, 0)
+  await user.paste('Boil water\nWarm the pot')
+  expect(saved().items.filter((i) => i.kind === 'task').map((i) => i.values.text)).toEqual(['Boil water', 'Warm the pot', 'Pour'])
+  await user.keyboard('{Control>}z{/Control}')
+  expect(saved().items.filter((i) => i.kind === 'task').map((i) => i.values.text)).toEqual(['Pour'])
+  expect(document.activeElement).toBe(main().getByLabelText('Task 1'))
+})
+
 it('writes a KSA objective from the KSA, and says where it is taught', async () => {
   const user = userEvent.setup()
   const whole = sampleProject('sample')

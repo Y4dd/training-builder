@@ -70,6 +70,17 @@ group('writing one', () => {
 })
 
 group('when what it rests on changes', () => {
+  it('flags the objective when the part that still needs training changes, and only then', () => {
+    const mine = (p: Project) => reviews(p).filter((r) => r.item.id === objectiveOf(sample, names.id)!.id)
+    expect(mine(sample)).toEqual([])
+    const p = setValue(sample, names.id, 'enteringNote', 'Teach drainage only.')
+    expect(mine(p).map((r) => r.now)).toEqual(['Teach drainage only.'])
+    expect(mine(markReviewed(p, mine(p)[0]!))).toEqual([])
+    expect(mine(setValue(sample, names.id, ENTERING, 'no')).map((r) => r.now)).toEqual([''])
+    expect(mine(setValue(p, names.id, ENTERING, 'yes'))).toEqual([])
+    expect(mine(removeItem(sample, names.id))).toHaveLength(1)
+  })
+
   it('flags the objective of a reworded task without rewriting it, and what is trained within it', () => {
     const p = setValue(sample, gather.id, 'text', 'Collect supplies')
     const flagged = reviews(p).filter((r) => r.item.kind === 'objective')

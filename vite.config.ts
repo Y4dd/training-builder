@@ -10,5 +10,5 @@ export default defineConfig(({ mode }) => ({
   preview: { port: 5199, strictPort: true },
   plugins: [react()],
   define: { __PRIVATE_PACKS__: JSON.stringify(mode === 'development' || mode === 'private') },
-  test: { environment: 'jsdom', globals: true },
+  test: { environment: 'jsdom', globals: true, include: ['src/**/*.test.{ts,tsx}'] },
 }))

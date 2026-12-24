@@ -557,6 +557,29 @@
       "description": "Work isn’t being saved, or a file can’t be opened. It flips in the dark theme.",
       "html": "<div class=\"ds-message\"><p><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M8 2.5l6 11H2zM8 7v3M8 11.8v.01\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>This file can’t be opened.</p><button>Dismiss</button></div>",
       "css": ".ds-message { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.5rem 1rem; background: var(--ink); color: var(--bg); font: 400 0.875rem/1.5 var(--sans); } .ds-message p { display: flex; gap: 0.5rem; margin: 0; } .ds-message svg { flex: none; margin-top: 0.15em; } .ds-message button { min-height: 2.5rem; padding: 0.5rem 1rem; border: 1px solid currentColor; border-radius: var(--radius); background: none; color: inherit; font: 600 0.875rem/1.5 var(--sans); cursor: pointer; } .ds-message button:hover { text-decoration: underline; } .ds-message button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }"
+    },
+    {
+      "name": "Short Choices",
+      "kind": "input",
+      "refersTo": "choice",
+      "description": "Answers of a word or two, side by side. A question that follows from one is joined to it by a hairline.",
+      "html": "<div class=\"ds-short\"><label><input type=\"radio\" name=\"ds-short\" checked>Yes</label><label><input type=\"radio\" name=\"ds-short\">No</label></div>",
+      "css": ".ds-short { display: flex; flex-wrap: wrap; gap: 0.5rem; font: 400 0.875rem/1.5 var(--sans); color: var(--ink); } .ds-short label { display: flex; align-items: center; gap: 0.75rem; min-width: 7rem; min-height: 2.75rem; padding: 0.5rem 1rem 0.5rem 0.75rem; border: 1px solid var(--field-line); border-radius: var(--radius); cursor: pointer; } .ds-short label:hover { background: var(--canvas); } .ds-short label:has(:checked) { border-color: var(--accent); background: var(--accent-tint); } .ds-short input { accent-color: var(--accent); margin: 0; } .ds-short label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "List Rows",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A list that grows by a row. Arrows only where the order matters.",
+      "html": "<div class=\"ds-rows\"><p><span>1.</span><textarea rows=\"1\" aria-label=\"Item 1\">Soft pot</textarea><button aria-label=\"Remove 1\">×</button></p><button class=\"add\">Add an item</button></div>",
+      "css": ".ds-rows { display: grid; gap: 0.5rem; font: 400 0.875rem/1.5 var(--sans); color: var(--ink); } .ds-rows p { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) 2rem; gap: 0.5rem; align-items: start; margin: 0; } .ds-rows span { padding-top: 0.6rem; color: var(--muted); } .ds-rows textarea { min-height: 2.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--sans); } .ds-rows button { min-height: 2rem; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--muted); font: 600 0.875rem/1.5 var(--sans); cursor: pointer; } .ds-rows .add { justify-self: start; margin-left: 1.75rem; padding: 0.25rem 0.5rem; color: var(--accent); } .ds-rows button:hover { background: var(--accent-tint); } .ds-rows :is(button, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+    },
+    {
+      "name": "Lead Box",
+      "kind": "custom",
+      "description": "What the student gets, first in each entry of a finished tests or practice page.",
+      "html": "<dl class=\"ds-lead\"><dt>Test</dt><dd>Your instructor will give you a potted plant. Take it out of its pot.</dd></dl>",
+      "css": ".ds-lead { margin: 0; padding: 1em 1.25em; border-left: 3px solid var(--ink); background: var(--canvas); color: var(--ink); font: 400 1.0625rem/1.55 var(--sans); } .ds-lead dt { font-size: 0.875em; font-weight: 600; } .ds-lead dd { margin: 0; }"
     }
   ],
   "narrative": {

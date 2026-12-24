@@ -198,7 +198,7 @@ The shell is a 3.25rem top bar that stays in view, a 15.5rem menu, then the work
 
 - **Forms:** one column, up to 52rem wide. Intros and hints stop at 70 characters.
 - **Guidance:** in its own column at the right when there is room, folded above the work when there isn't. One entry at a time, it is always folded at the foot of the question.
-- **One entry at a time:** the map of all entries fills the space, and the question is docked at its right (21 to 25rem). Where answers are written at length (objectives), the sides swap: a list at the left (16 to 21rem) and the writing in the wide side, up to 46rem. Below 68rem the question comes first and the map follows.
+- **One entry at a time:** the map of all entries fills the space, and the question is docked at its right (21 to 25rem). Where answers are written at length (objectives, tests, practice and the steps of a KSA), the sides swap: a list at the left (16 to 21rem) and the writing in the wide side, up to 46rem. Below 68rem the question comes first and the map follows.
 - **Finished pages:** a sheet up to 50rem wide on the canvas. A drawing gets up to 84rem.
 - **Spacing:** a six-step scale. Use the small steps inside a group and 1.5rem between groups.
 
@@ -248,7 +248,13 @@ The link to the next section is primary only when the current section is finishe
 - **Tips:** ink text under the field with a small info icon. A tip hides while its field is being typed in.
 
 ### Choices
-A full-width row for each answer, at least 2.75rem tall, with a control-line border. The whole row can be clicked. The checked row gets a blue border and blue wash. A row that can't be chosen loses its strong border and says why.
+A full-width row for each answer, at least 2.75rem tall, with a control-line border. The whole row can be clicked. The checked row gets a blue border and blue wash. A row that can't be chosen loses its strong border and says why. Answers of a word or two, such as Yes, No and N/A, sit side by side instead, each at least 7rem wide.
+
+### Follow-up Questions
+A question that depends on an answer appears under it once that answer is given, one step further in, with a hairline down its left side that joins it to the question above. A question that isn't asked is never a blank, and what was written there comes back if the answer does.
+
+### Lists
+Numbered rows of one or two boxes, with a quiet “Add” below. Two boxes share one line of column names above the first row. On a phone the boxes stack, each under its own name. A grey × removes a row, with Undo. Only a list whose order matters has arrows.
 
 ### Navigation
 Steps are numbered, and a green tick takes the number's place when one is done. Sections are listed under the current step, which is bold. The current page has a blue wash and blue text. At the right sits a count such as 3/8 for what is started elsewhere, or an amber flag with the number to review, which opens the first one.
@@ -259,13 +265,15 @@ The project's name in the top bar opens a menu with its name to edit, “Open a 
 A bar of `ink` with `bg` text and a warning icon, so it flips in the dark theme. It says that work isn't being saved or that a file can't be opened. Its button takes the bar's text color, with an underline on hover.
 
 ### Review Note
-Amber border and tint, 8px corners. It opens with "Needs review.", says what the source was and, unless that is already the title above it, what it is now. It ends in one secondary button that settles it.
+Amber border and tint, 8px corners. It opens with "Needs review.", says what the source was and, unless that is already the title above it, what it is now. It ends in one secondary button that settles it. When several things changed for one test or practice, one note lists them all.
 
 ### Entry Walker
-This is the signature pattern. Beside a list, the screen's title and the entry's title share a line. Beside a drawing, the “Box 1 of 13” menu comes above the entry's title. A count such as “10 of 22 looked at” ends the screen's title line. The question panel holds the entry's name and the choices or fields. A KSA's name starts with its letter, and a long one wraps under itself. "Previous" and "Next" sit in a bar at its foot and never move. The map beside it is the drawing or the line list, and picking anything there opens its question. In the list, the current line has the blue wash, a small open circle marks a line still to do, and finished lines have no mark.
+This is the signature pattern. Beside a list, the screen's title and the entry's title share a line. Beside a drawing, the “Box 1 of 13” menu comes above the entry's title. A count such as “10 of 22 looked at” ends the screen's title line. The question panel holds the entry's name and the choices or fields. A KSA's name starts with its letter, and a long one wraps under itself. "Previous" and "Next" sit in a bar at its foot and never move. Where answers are written at length, pressing one puts the keyboard at the top of the new entry. The map beside it is the drawing or the line list, and picking anything there opens its question. In the list, the current line has the blue wash, a small open circle marks a line still to do, and finished lines have no mark.
 
 ### Finished Page
 A white sheet on the canvas, set for reading. A bar above it holds what is blank or needs review, then the print button. Print drops the interface and the sheet's border, and always uses the light colors. The letter of a KSA's type keeps its color in print.
+
+A test or practice starts with what the student gets, in a canvas box with a heavy ink line at its left. The answers that led there follow, without repeating it. In print the box never splits across pages, and a question stays with its answer.
 
 ## Do's and Don'ts
 
